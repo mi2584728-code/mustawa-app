@@ -276,7 +276,7 @@
         '<div class="row"><div class="grow"><h1 style="font-size:19px">لوحة المعلم</h1>' +
         '<div class="small muted">أ. عبدالرحمن الزهراني · القدرات</div></div>' +
         '<span class="badge-demo">بيانات تجريبية</span></div>' +
-        '<div class="row" style="margin-top:8px"><a class="btn sm soft" href="#/school">لوحة المركز</a><span class="tiny muted">كل الفصول في شاشة واحدة</span></div>' +
+        '<div class="row" style="margin-top:8px"><a class="btn sm soft" href="#/school">لوحة المركز</a><a class="btn sm soft" href="#/daily-question">سؤال اليوم على تيليجرام</a></div>' +
       '</div>' +
 
       '<div class="grid kpis" style="margin-top:12px">' +
@@ -709,6 +709,10 @@
     return decodeURIComponent(escape(atob(s + '==='.slice((s.length + 3) % 4))));
   }
 
+  /* NOTE for whoever builds the real version: the report payload below is
+     base64 JSON in the URL, unsigned. Anyone can edit it. That is fine for a
+     demo, but a production class report must be produced server-side and
+     signed (or read by id from the database) so the numbers cannot be forged. */
   function buildClassReport(subset) {
     const list = subset && subset.length ? subset : cohort();
     const skills = classSkills(list);
@@ -854,6 +858,121 @@
     });
   }
 
+  /* ================= سؤال اليوم (تيليجرام) ================= */
+  const TELEGRAM_URL = 'https://t.me/';
+
+  function dayNumber(d) {
+    const start = Date.UTC(d.getFullYear(), 0, 0);
+    const now = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.floor((now - start) / 86400000);
+  }
+
+  function isoDay(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function dailyQuestion(offset) {
+    const list = bank();
+    if (!list.length) return null;
+    const d = new Date();
+    d.setDate(d.getDate() - (offset || 0));
+    return list[dayNumber(d) % list.length];
+  }
+
+  function dailySettings() {
+    const s = st();
+    s.daily = s.daily || { channel: '', time: '07:00', auto: false, answers: {} };
+    if (!s.daily.answers) s.daily.answers = {};
+    return s.daily;
+  }
+
+  function dailyLink() {
+    return location.origin + location.pathname + '#/daily-question';
+  }
+
+  function telegramText(q) {
+    const cfg = dailySettings();
+    const opts = (q.opts || []).map((o, i) => LETTERS[i] + ') ' + o).join('\n');
+    return 'سؤال اليوم — القدرات 🎯\n' +
+      'المهارة: ' + q.skill + '\n\n' +
+      q.q + '\n\n' + opts + '\n\n' +
+      'جرّب وأجب هنا: ' + dailyLink() +
+      (cfg.channel ? '\n' + cfg.channel : '');
+  }
+
+  function renderDaily() {
+    ensureView('daily-question', 'daily-body');
+    const cfg = dailySettings();
+    const q = dailyQuestion(0);
+    const today = isoDay(new Date());
+    const picked = cfg.answers[today];
+    const answered = picked != null;
+    const opts = q.opts || [];
+    const correct = answered && picked === q.a;
+
+    const week = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const qq = dailyQuestion(i);
+      week.push({ date: isoDay(d), day: fmtDay(d), skill: qq ? qq.skill : '—', today: i === 0 });
+    }
+
+    $('#daily-body').innerHTML = '' +
+      '<div class="row" style="margin-bottom:10px"><span class="chip gold">سؤال اليوم</span><span style="flex:1"></span>' +
+        '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
+      '<h1 style="font-size:20px">سؤال اليوم على تيليجرام</h1>' +
+      '<p class="small muted" style="margin-top:4px">سؤال واحد كل صباح في قناة الصف، ويفتح على نفس السؤال هنا ليحلّه الطالب ويشاهد الشرح.</p>' +
+      '<div class="card" style="margin-top:12px"><div class="card-head"><h2>' + esc(q.skill) + '</h2><span class="spacer"></span><span class="chip">' + fmtDay(new Date()) + '</span></div>' +
+        '<div class="q-text">' + esc(q.q) + '</div>' +
+        '<div class="opts" id="daily-opts">' + opts.map((o, i) =>
+          '<button class="opt' + (answered ? (i === q.a ? ' correct' : (i === picked ? ' wrong' : '')) : '') + '" data-opt="' + i + '"' + (answered ? ' disabled' : '') + '><span class="k">' + LETTERS[i] + '</span><span>' + esc(o) + '</span></button>').join('') + '</div>' +
+        (answered ? '<div class="explain"><b>' + (correct ? 'إجابة صحيحة ✓' : 'الإجابة الصحيحة: ' + LETTERS[q.a]) + '</b><div>' + esc(q.exp || '') + '</div></div>' +
+          '<div class="row" style="margin-top:8px"><button class="btn sm soft" data-daily-drill>تدرّب على ' + esc(q.skill) + '</button><a class="btn sm ghost" href="#/mistakes">بنك أخطائي</a></div>' : '') +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>للمعلم — إعداد الإرسال</h2><span class="spacer"></span><span class="chip">نسخة تجريبية</span></div>' +
+        '<label class="small muted">قناة أو مجموعة الصف</label>' +
+        '<input id="tg-channel" type="text" value="' + esc(cfg.channel) + '" placeholder="@qudurat_class" style="margin:4px 0 10px">' +
+        '<div class="row" style="gap:10px"><div class="grow"><label class="small muted">وقت الإرسال اليومي</label>' +
+          '<input id="tg-time" type="time" value="' + esc(cfg.time) + '" style="margin-top:4px"></div>' +
+          '<div class="grow"><label class="small muted">الإرسال التلقائي</label><div style="margin-top:6px"><button class="btn sm ' + (cfg.auto ? 'soft' : 'ghost') + '" id="tg-auto">' + (cfg.auto ? 'مُشغَّل' : 'متوقف') + '</button></div></div></div>' +
+        '<div class="link-box" style="margin-top:12px"><div class="tiny muted" style="margin-bottom:6px">نص الرسالة التي تُرسل للقناة</div><div id="tg-preview" style="white-space:pre-wrap;font-size:12.5px;line-height:1.7">' + esc(telegramText(q)) + '</div></div>' +
+        '<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm soft" id="tg-copy">نسخ رسالة تيليجرام</button>' +
+          (cfg.channel ? '<a class="btn sm ghost" href="' + esc(TELEGRAM_URL + String(cfg.channel).replace(/^@/, '')) + '" target="_blank" rel="noopener">افتح القناة</a>' : '') +
+          '<button class="btn sm ghost" id="tg-share">نسخ رابط السؤال</button></div>' +
+        '<div class="notice" style="margin-top:10px">الإرسال التلقائي يحتاج بوت تيليجرام مربوطًا بالقناة (توكن على خادم). في النسخة التجريبية تُنسخ الرسالة وتُلصق في القناة، والرابط داخل الرسالة يفتح السؤال مباشرة.</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>آخر ٧ أيام</h2></div>' +
+        week.map((w) => '<div class="student-row"><span class="rank' + (w.today ? ' top' : '') + '">' + (w.today ? 'اليوم' : '·') + '</span>' +
+          '<span class="who"><b>' + esc(w.day) + '</b><div class="tiny muted">' + esc(w.skill) + '</div></span></div>').join('') +
+      '</div>';
+
+    $('#daily-body').querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        const i = Number(b.getAttribute('data-opt'));
+        dailySettings().answers[today] = i;
+        const qq = dailyQuestion(0);
+        const sm = st().mistakes || (st().mistakes = {});
+        if (i === qq.a) { if (sm[qq.id]) delete sm[qq.id]; }
+        else { const cur = sm[qq.id] || { n: 0 }; sm[qq.id] = { skill: qq.skill, at: Date.now(), n: cur.n + 1 }; }
+        A.persist();
+        renderDaily();
+      };
+    });
+    const drill = $('#daily-body [data-daily-drill]');
+    if (drill) drill.onclick = () => startDrill(q.skill);
+
+    const ch = $('#tg-channel');
+    if (ch) ch.onchange = () => { dailySettings().channel = ch.value.trim(); A.persist(); renderDaily(); };
+    const tm = $('#tg-time');
+    if (tm) tm.onchange = () => { dailySettings().time = tm.value || '07:00'; A.persist(); renderDaily(); };
+    const au = $('#tg-auto');
+    if (au) au.onclick = () => { const c = dailySettings(); c.auto = !c.auto; A.persist(); renderDaily(); };
+    const cp = $('#tg-copy');
+    if (cp) cp.onclick = (e) => copyText(telegramText(dailyQuestion(0)), e.currentTarget);
+    const sh = $('#tg-share');
+    if (sh) sh.onclick = (e) => copyText(dailyLink(), e.currentTarget);
+  }
+
   /* ================= الاشتراك ================= */
   function renderPricing() {
     const plans = [
@@ -938,6 +1057,11 @@
   A.renderSchool = renderSchool;
   ensureView('school');
   if (A.registerModule) A.registerModule({ id: 'school', render: renderSchool });
+  ensureView('daily-question', 'daily-body');
+  A.renderDaily = renderDaily;
+  if (A.registerModule) A.registerModule({ id: 'daily-question', render: renderDaily });
+  A.dailyQuestion = dailyQuestion;
+  A.telegramText = telegramText;
   A.reportLink = reportLink;
   A.buildClassReport = buildClassReport;
   A.jitsiUrl = jitsiUrl;
