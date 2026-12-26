@@ -1,0 +1,707 @@
+/* منصة «مستوى» — شاشات النتيجة والتدريب ولوحة المعلم والحصص المباشرة والاشتراك. */
+(function () {
+  'use strict';
+
+  const A = window.QDApp;
+  const { esc, pct, clamp, skillStats, readinessOf, fmtTime, fmtDay, sessionStatus } = A;
+  const SKILLS = A.SKILLS;
+  const SKILL_ORDER = A.SKILL_ORDER;
+  const LETTERS = A.LETTERS;
+  const $ = (s) => document.querySelector(s);
+  const bank = () => A.bank();
+  const st = () => A.state();
+
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  };
+
+  const barClass = (v) => (v < 60 ? ' bad' : (v < 75 ? ' warn' : ''));
+
+  /* ================= شاشة النتيجة ================= */
+  function renderResult(attemptId) {
+    const a = (st().attempts || []).find((x) => x.id === attemptId) || (st().attempts || [])[(st().attempts || []).length - 1];
+    if (!a) { A.go('#/mock'); return; }
+    const per = a.perSkill || {};
+    const rows = SKILL_ORDER.filter((s) => per[s]).map((s) => ({ s: s, c: per[s].c, t: per[s].t, v: pct(per[s].c, per[s].t) }));
+    const ranked = rows.slice().sort((x, y) => x.v - y.v);
+    const weak = ranked.slice(0, 3);
+
+    const secRows = (a.sections || []).map((sec, si) => {
+      const items = (a.items || []).filter((it) => it.section === si);
+      if (!items.length) return '';
+      const c = items.filter((it) => it.choice != null && it.choice === it.correct).length;
+      const v = pct(c, items.length);
+      return '<div class="skill-row"><span class="name">' + esc(sec.name) + '</span>' +
+        '<span class="bar' + barClass(v) + '"><i style="width:' + v + '%"></i></span>' +
+        '<span class="pct">' + c + ' من ' + items.length + '</span></div>';
+    }).join('');
+
+    const t = a.timeUsed || 0;
+    const timeText = Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60);
+
+    const html = '' +
+      '<div class="card score-hero">' +
+        '<div class="chip gold">' + (a.kind === 'quick' ? 'اختبار سريع' : 'اختبار كامل') + ' · ' + (a.reason === 'time' ? 'سُلّم تلقائيًا بانتهاء الوقت' : 'سُلّم يدويًا') + '</div>' +
+        '<div class="big" style="margin-top:10px">' + a.score + '<small> / 100</small></div>' +
+        '<div class="cap">درجة تقديرية على مقياس 100 — ليست درجة قياس الرسمية</div>' +
+        '<div class="pill-row">' +
+          '<span class="chip ok">' + a.correct + ' إجابة صحيحة</span>' +
+          '<span class="chip bad">' + (a.total - a.correct) + ' خاطئة أو متروكة</span>' +
+          '<span class="chip grey">الوقت ' + timeText + '</span>' +
+        '</div>' +
+        '<div class="row" style="margin-top:16px;justify-content:center">' +
+          '<a class="btn sm ghost" href="#/">الرئيسية</a>' +
+          '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a>' +
+          '<a class="btn sm" href="#/mock">اختبار جديد</a>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card"><div class="card-head"><h2>أداؤك حسب القسم</h2></div>' + secRows + '</div>' +
+
+      '<h2 class="section-title">نقاط الضعف — مرتّبة من الأضعف</h2>' +
+      '<div class="card">' +
+        (weak.length ? weak.map((w, i) =>
+          '<div class="weak-item">' +
+            '<div class="top"><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span>' +
+            '<b>' + w.s + '</b><span class="chip ' + (w.v < 60 ? 'bad' : 'grey') + '">' + w.v + '٪</span></div>' +
+            '<div class="bar' + barClass(w.v) + '" style="margin-bottom:8px"><i style="width:' + w.v + '%"></i></div>' +
+            '<div class="row"><span class="small muted grow">' + w.c + ' صحيحة من ' + w.t + ' أسئلة</span>' +
+            '<button class="btn sm soft" data-drill="' + esc(w.s) + '">تدرّب على ' + w.s + '</button></div>' +
+          '</div>').join('')
+          : '<div class="small muted">لا توجد بيانات كافية.</div>') +
+      '</div>' +
+
+      '<h2 class="section-title">كل المهارات في هذه المحاولة</h2>' +
+      '<div class="card">' +
+        rows.slice().sort((x, y) => y.v - x.v).map((r) =>
+          '<div class="skill-row"><span class="name">' + r.s + '</span>' +
+          '<span class="bar' + barClass(r.v) + '"><i style="width:' + r.v + '%"></i></span>' +
+          '<span class="pct">' + r.v + '٪</span></div>').join('') +
+      '</div>' +
+
+      '<div class="card"><div class="row"><span class="grow small muted">حُفظت هذه المحاولة باسم «' + esc(a.student) + '» وظهرت في لوحة المعلم.</span>' +
+      (A.mistakeList && A.mistakeList().length ? '<a class="btn sm soft" href="#/mistakes">بنك أخطائي (' + A.mistakeList().length + ')</a>' : '') +
+      '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div></div>';
+
+    $('#result-body').innerHTML = html;
+    $('#result-body').querySelectorAll('[data-drill]').forEach((b) => {
+      b.onclick = () => startDrill(b.getAttribute('data-drill'));
+    });
+  }
+
+  /* ================= التدريب على مهارة ================= */
+  const drill = { active: false, skill: '', items: [], idx: 0, answered: false, correct: 0, choice: null };
+
+  function startDrill(skill, list, label) {
+    const pool = list && list.length ? list : bank().filter((q) => q.skill === skill);
+    if (!pool.length) {
+      A.openModal('<h3>لا توجد أسئلة بعد</h3><p class="small muted">لم تُضف أسئلة لهذه المهارة. أضف سؤالًا من لوحة المعلم.</p><div style="margin-top:12px"><button class="btn block" onclick="document.getElementById(\'modal\').classList.remove(\'open\')">حسنًا</button></div>');
+      return;
+    }
+    drill.active = true;
+    drill.skill = skill;
+    drill.label = label || skill;
+    drill.results = {};
+    const cap = list && list.length ? 10 : 6;
+    drill.items = shuffle(pool).slice(0, Math.min(cap, pool.length)).map((q) => ({ q: q, order: shuffle([0, 1, 2, 3]) }));
+    drill.idx = 0;
+    drill.answered = false;
+    drill.correct = 0;
+    drill.choice = null;
+    A.go('#/drill');
+    A.route();
+    renderDrill();
+  }
+
+  function renderDrill() {
+    if (!drill.active) { A.go('#/mock'); return; }
+    const it = drill.items[drill.idx];
+    if (!it) { finishDrill(); return; }
+    const q = it.q;
+
+    const opts = it.order.map((orig, pos) => {
+      let cls = '';
+      if (drill.answered) {
+        if (orig === q.a) cls = ' correct';
+        else if (orig === drill.choice) cls = ' wrong';
+      } else if (orig === drill.choice) cls = ' selected';
+      return '<button class="opt' + cls + '" data-opt="' + orig + '"' + (drill.answered ? ' disabled' : '') + '><span class="k">' + LETTERS[pos] + '</span><span>' + esc(q.opts[orig]) + '</span></button>';
+    }).join('');
+
+    let extra = '';
+    if (q.passage && window.QD.PASSAGES[q.passage]) {
+      const p = window.QD.PASSAGES[q.passage];
+      extra = '<div class="passage"><b>«' + p.title + '»</b>' + p.text + '</div>';
+    }
+    if (q.table && window.QD.TABLES[q.table]) {
+      const t = window.QD.TABLES[q.table];
+      extra = '<div class="datatable"><table><caption>' + t.caption + '</caption><thead><tr>' + t.head.map((h) => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' +
+        t.rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+    }
+
+    let whyNote = '';
+    if (drill.answered && drill.choice != null && drill.choice !== q.a && q.why && q.why[drill.choice]) {
+      whyNote = '<div class="small" style="margin-top:8px"><b>لماذا الخيار الذي اخترته غير صحيح:</b> ' + esc(q.why[drill.choice]) + '</div>';
+    }
+    const explain = drill.answered
+      ? '<div class="explain"><b>' + (drill.choice === q.a ? 'إجابة صحيحة.' : 'الإجابة الصحيحة: ' + esc(q.opts[q.a]) + '.') + '</b> ' + esc(q.exp) + whyNote + '</div>'
+      : '';
+
+    $('#drill-body').innerHTML = '' +
+      '<div class="test-head">' +
+        '<span class="chip">تدريب</span><span class="small muted">' + esc(drill.label || drill.skill) + '</span>' +
+        '<span style="flex:1"></span><span class="chip grey">السؤال ' + (drill.idx + 1) + ' من ' + drill.items.length + '</span>' +
+      '</div>' +
+      '<div class="progress-line"><i style="width:' + (drill.idx / drill.items.length * 100) + '%"></i></div>' +
+      '<div class="q-card">' +
+        extra +
+        '<div class="q-text">' + esc(q.q) + '</div>' +
+        '<div class="opts">' + opts + '</div>' +
+        explain +
+        '<div class="test-actions">' +
+          '<button class="btn ghost" id="drill-exit">إنهاء التدريب</button>' +
+          '<button class="btn" id="drill-next"' + (drill.answered ? '' : ' disabled') + '>' + (drill.idx === drill.items.length - 1 ? 'عرض النتيجة' : 'السؤال التالي') + '</button>' +
+        '</div>' +
+      '</div>';
+
+    $('#drill-body').querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        if (drill.answered) return;
+        drill.choice = Number(b.getAttribute('data-opt'));
+        drill.answered = true;
+        drill.results = drill.results || {};
+        drill.results[q.id] = drill.choice === q.a;
+        if (drill.choice === q.a) drill.correct += 1;
+        renderDrill();
+      };
+    });
+    $('#drill-next').onclick = () => { drill.idx += 1; drill.answered = false; drill.choice = null; renderDrill(); };
+    $('#drill-exit').onclick = () => { drill.active = false; A.go('#/'); };
+  }
+
+  function finishDrill() {
+    const total = drill.items.length;
+    const correct = drill.correct;
+    st().drills = (st().drills || []).concat([{ skill: drill.skill, correct: correct, total: total, at: Date.now() }]);
+    const okIds = [], badIds = [];
+    Object.keys(drill.results || {}).forEach((id) => { (drill.results[id] ? okIds : badIds).push(id); });
+    if (A.recordDrill) A.recordDrill(drill.skill, okIds, badIds);
+    A.persist();
+    const v = pct(correct, total);
+    A.openModal('<h3>انتهى التدريب</h3>' +
+      '<p class="small muted">' + drill.skill + '</p>' +
+      '<div class="score-hero" style="padding:14px 0"><div class="big">' + v + '<small>٪</small></div><div class="cap">' + correct + ' من ' + total + '</div></div>' +
+      '<div class="bar' + barClass(v) + '" style="margin-bottom:14px"><i style="width:' + v + '%"></i></div>' +
+      '<div style="display:grid;gap:8px"><button class="btn block" id="drill-again">تدريب آخر على ' + drill.skill + '</button>' +
+      '<a class="btn ghost block" href="#/">العودة للرئيسية</a></div>');
+    const again = document.getElementById('drill-again');
+    if (again) again.onclick = () => { A.closeModal(); startDrill(drill.skill); };
+    drill.active = false;
+  }
+
+  /* ================= لوحة المعلم ================= */
+  function cohort() {
+    const attempts = st().attempts || [];
+    const list = (st().cohort || []).map((c) => ({ name: c.name, readiness: c.readiness, attempts: c.attempts, per: c.per, seed: true }));
+    if (attempts.length) {
+      const per = skillStats(attempts);
+      const clean = {};
+      SKILL_ORDER.forEach((s) => { if (per[s] != null) clean[s] = per[s]; });
+      list.push({
+        name: st().student || 'طالب تجريبي',
+        readiness: readinessOf(attempts),
+        attempts: attempts.length,
+        per: clean,
+        seed: false
+      });
+    }
+    return list.sort((a, b) => b.readiness - a.readiness);
+  }
+
+  function weakestOf(per) {
+    let best = null;
+    Object.keys(per || {}).forEach((s) => {
+      if (per[s] == null) return;
+      if (!best || per[s] < best.v) best = { s: s, v: per[s] };
+    });
+    return best;
+  }
+
+  function classSkills(list) {
+    const acc = {};
+    SKILL_ORDER.forEach((s) => { acc[s] = { sum: 0, n: 0 }; });
+    list.forEach((c) => Object.keys(c.per || {}).forEach((s) => {
+      if (c.per[s] == null) return;
+      if (!acc[s]) acc[s] = { sum: 0, n: 0 };
+      acc[s].sum += c.per[s];
+      acc[s].n += 1;
+    }));
+    const out = {};
+    SKILL_ORDER.forEach((s) => { out[s] = acc[s].n ? Math.round(acc[s].sum / acc[s].n) : null; });
+    return out;
+  }
+
+  function renderTeacher() {
+    const list = cohort();
+    const skills = classSkills(list);
+    const avgReady = list.length ? Math.round(list.reduce((n, c) => n + c.readiness, 0) / list.length) : 0;
+    const weakest = Object.keys(skills).filter((s) => skills[s] != null).sort((a, b) => skills[a] - skills[b])[0];
+    const totalAttempts = list.reduce((n, c) => n + c.attempts, 0);
+    const bankList = bank();
+
+    const skillBars = SKILL_ORDER.map((s) => {
+      const v = skills[s];
+      return '<div class="skill-row"><span class="name">' + s + '</span>' +
+        '<span class="bar' + (v == null ? '' : barClass(v)) + '"><i style="width:' + (v || 0) + '%"></i></span>' +
+        '<span class="pct">' + (v == null ? '—' : v + '٪') + '</span></div>';
+    }).join('');
+
+    const rows = list.map((c, i) => {
+      const w = weakestOf(c.per);
+      return '<div class="student-row">' +
+        '<span class="rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
+        '<span class="who"><b>' + esc(c.name) + '</b>' + (c.seed ? '' : ' <span class="chip gold">أنت</span>') +
+        '<div class="tiny muted">أضعف: ' + (w ? w.s + ' · ' + w.v + '٪' : 'لا بيانات') + '</div></span>' +
+        '<span class="ready"><b>' + c.readiness + '</b><span class="bar"><i style="width:' + c.readiness + '%"></i></span>' +
+        '<span class="tiny muted">' + c.attempts + ' محاولة</span></span>' +
+        '</div>';
+    }).join('');
+
+    const sessions = (st().sessions || []).slice().sort((a, b) => a.start - b.start);
+
+    const html = '' +
+      '<div class="card">' +
+        '<div class="row"><div class="grow"><h1 style="font-size:19px">لوحة المعلم</h1>' +
+        '<div class="small muted">أ. عبدالرحمن الزهراني · القدرات</div></div>' +
+        '<span class="badge-demo">بيانات تجريبية</span></div>' +
+      '</div>' +
+
+      '<div class="grid kpis" style="margin-top:12px">' +
+        '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + list.length + '</div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small> / 100</small></div></div>' +
+        '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div></div>' +
+        '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:15px">' + (weakest || '—') + '</div></div>' +
+      '</div>' +
+
+      '<div class="card" style="margin-top:12px">' +
+        '<div class="card-head"><h2>الطلاب مرتّبين بالجاهزية</h2><span class="spacer"></span><span class="chip grey">تحديث لحظي</span></div>' +
+        '<div class="student-list">' + rows + '</div>' +
+        '<div class="tiny muted" style="margin-top:8px">كل اختبار يسجّله الطالب في المتصفح يظهر هنا مباشرة. البيانات المحفوظة على المتصفح فقط في هذه النسخة.</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head"><h2>متوسط الصف حسب المهارة</h2></div>' +
+        skillBars +
+        (weakest ? '<div class="notice" style="margin-top:10px">أضعف مهارة في الصف الآن: <b>' + weakest + '</b> بمتوسط ' + skills[weakest] + '٪. اقتراح: حصة مباشرة قصيرة عليها ثم تدريب موجّه لكل طالب.</div>' : '') +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head"><h2>الحصص المباشرة</h2><span class="spacer"></span><button class="btn sm soft" id="schedule-toggle">جدولة حصة</button></div>' +
+        '<div id="schedule-form" style="display:none">' +
+          '<label class="field"><span>عنوان الحصة</span><input id="s-title" type="text" placeholder="مثال: مراجعة الخطأ السياقي"></label>' +
+          '<label class="field"><span>المهارة</span><select id="s-skill">' + SKILL_ORDER.map((s) => '<option>' + s + '</option>').join('') + '</select></label>' +
+          '<div class="grid two">' +
+            '<label class="field"><span>التاريخ</span><input id="s-date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></label>' +
+            '<label class="field"><span>الوقت (بتوقيت الرياض)</span><input id="s-time" type="time" value="18:00"></label>' +
+          '</div>' +
+          '<label class="field"><span>المدة بالدقائق</span><input id="s-min" type="number" min="15" max="180" value="60"></label>' +
+          '<button class="btn block" id="s-save">أضف الحصة</button>' +
+        '</div>' +
+        sessions.map((s) => {
+          const status = sessionStatus(s);
+          return '<div class="skill-row"><span class="name">' + esc(s.title) +
+            '<div class="tiny muted">' + fmtDay(s.start) + ' · ' + fmtTime(s.start) + ' · ' + s.minutes + ' دقيقة · ' + esc(s.teacher) + '</div></span>' +
+            (status === 'live' ? '<span class="chip bad">جارية الآن</span>' : (status === 'ended' ? '<span class="chip grey">انتهت</span>' : (status === 'ready' ? '<span class="chip gold">جاهزة للبدء</span>' : '<span class="chip">قادمة</span>'))) +
+            '<a class="btn sm ghost" href="#/room/' + s.id + '">' + (status === 'live' ? 'ادخل' : 'المعاينة') + '</a></div>';
+        }).join('') +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head"><h2>بنك الأسئلة</h2><span class="spacer"></span><span class="chip">' + bankList.length + ' سؤالًا</span><button class="btn sm" id="add-q">إضافة سؤال</button></div>' +
+        '<div class="row" style="gap:6px;margin-bottom:6px" id="bank-filter">' +
+          '<button class="skill-btn" data-filter="">الكل</button>' +
+          SKILL_ORDER.map((s) => '<button class="skill-btn" data-filter="' + esc(s) + '">' + s + '</button>').join('') +
+        '</div>' +
+        '<div id="bank-list"></div>' +
+      '</div>';
+
+    $('#teacher-body').innerHTML = html;
+
+    renderBank('');
+
+    $('#bank-filter').querySelectorAll('[data-filter]').forEach((b) => {
+      b.onclick = () => {
+        $('#bank-filter').querySelectorAll('[data-filter]').forEach((x) => { x.style.background = ''; x.style.color = ''; });
+        b.style.background = '#0f6e5c';
+        b.style.color = '#fff';
+        renderBank(b.getAttribute('data-filter'));
+      };
+    });
+
+    $('#add-q').onclick = openAddQuestion;
+    $('#schedule-toggle').onclick = () => {
+      const f = $('#schedule-form');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    };
+    $('#s-save').onclick = addSession;
+  }
+
+  function renderBank(filter) {
+    const list = bank().filter((q) => !filter || q.skill === filter);
+    const html = list.map((q) => {
+      const custom = (q.id || '').indexOf('custom-') === 0;
+      return '<div class="bank-item">' +
+        '<div class="q">' + esc(q.q.length > 120 ? q.q.slice(0, 120) + '…' : q.q) + '</div>' +
+        '<div class="meta"><span class="chip">' + q.skill + '</span>' +
+        '<span class="tiny muted">الإجابة: ' + esc(q.opts[q.a]) + '</span>' +
+        (custom ? '<span class="chip gold">مضاف من المعلم</span><button class="skill-btn" data-del="' + esc(q.id) + '">حذف</button>' : '') +
+        '</div></div>';
+    }).join('');
+    const node = $('#bank-list');
+    if (!node) return;
+    node.innerHTML = html || '<div class="small muted">لا أسئلة في هذا التصنيف بعد.</div>';
+    node.querySelectorAll('[data-del]').forEach((b) => {
+      b.onclick = () => {
+        st().custom = (st().custom || []).filter((q) => q.id !== b.getAttribute('data-del'));
+        A.persist();
+        renderTeacher();
+      };
+    });
+  }
+
+  function openAddQuestion() {
+    A.openModal('' +
+      '<h3>إضافة سؤال</h3><p class="small muted">يُوسم السؤال بالمهارة الفرعية، ويظهر فورًا في بنك الأسئلة والتدريبات والاختبارات.</p>' +
+      '<label class="field" style="margin-top:10px"><span>نص السؤال</span><textarea id="nq-q" placeholder="اكتب السؤال هنا"></textarea></label>' +
+      '<label class="field"><span>المهارة الفرعية</span><select id="nq-skill">' + SKILL_ORDER.map((s) => '<option>' + s + '</option>').join('') + '</select></label>' +
+      ['أ', 'ب', 'ج', 'د'].map((l, i) => '<label class="field"><span>الخيار ' + l + '</span><input id="nq-o' + i + '" type="text"></label>').join('') +
+      '<label class="field"><span>الإجابة الصحيحة</span><select id="nq-a">' + ['أ', 'ب', 'ج', 'د'].map((l, i) => '<option value="' + i + '">' + l + '</option>').join('') + '</select></label>' +
+      '<label class="field"><span>الشرح (يظهر بعد الإجابة)</span><textarea id="nq-exp" placeholder="اشرح لماذا هذه الإجابة صحيحة"></textarea></label>' +
+      '<div id="nq-err" class="tiny" style="color:#b3261e;margin-bottom:8px"></div>' +
+      '<div style="display:grid;gap:8px"><button class="btn block" id="nq-save">حفظ السؤال</button><button class="btn ghost block" id="nq-cancel">إلغاء</button></div>');
+    $('#nq-cancel').onclick = A.closeModal;
+    $('#nq-save').onclick = () => {
+      const q = ($('#nq-q').value || '').trim();
+      const opts = [0, 1, 2, 3].map((i) => ($('#nq-o' + i).value || '').trim());
+      const exp = ($('#nq-exp').value || '').trim();
+      const a = Number($('#nq-a').value);
+      const skill = $('#nq-skill').value;
+      if (q.length < 8) return ($('#nq-err').textContent = 'نص السؤال قصير جدًا.');
+      if (opts.some((o) => !o)) return ($('#nq-err').textContent = 'املأ الخيارات الأربعة.');
+      if (new Set(opts).size !== 4) return ($('#nq-err').textContent = 'الخيارات يجب أن تكون مختلفة.');
+      if (exp.length < 10) return ($('#nq-err').textContent = 'أضف شرحًا قصيرًا على الأقل.');
+      st().custom = (st().custom || []).concat([{ id: 'custom-' + Date.now(), skill: skill, q: q, opts: opts, a: a, exp: exp }]);
+      A.persist();
+      A.closeModal();
+      renderTeacher();
+    };
+  }
+
+  function addSession() {
+    const title = ($('#s-title').value || '').trim() || 'حصة مباشرة';
+    const skill = $('#s-skill').value;
+    const date = $('#s-date').value;
+    const time = $('#s-time').value || '18:00';
+    const mins = clamp(Number($('#s-min').value) || 60, 15, 180);
+    const parts = (date + 'T' + time).split(/[-T:]/).map(Number);
+    const start = Date.now() + (new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4]).getTime() - Date.now());
+    st().sessions = (st().sessions || []).concat([{
+      id: 'sess-' + Date.now(), title: title, skill: skill, start: start, minutes: mins,
+      teacher: 'أ. عبدالرحمن الزهراني', joined: false
+    }]);
+    A.persist();
+    renderTeacher();
+  }
+
+  /* ================= الحصص المباشرة ================= */
+  const jitsiUrl = (room) => 'https://meet.jit.si/' + room;
+
+  function roster() {
+    return (st().cohort || []).map((c) => c.name);
+  }
+
+  function newRoom() {
+    const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+    const buf = new Uint8Array(6);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+    else for (let i = 0; i < 6; i++) buf[i] = Math.floor(Math.random() * 256);
+    let out = '';
+    for (let i = 0; i < 6; i++) out += chars[buf[i] % chars.length];
+    return 'mustawa-' + out;
+  }
+
+  function startSession(s) {
+    s.startedAt = Date.now();
+    s.endedAt = null;
+    if (!s.room) s.room = newRoom();
+    st().delivery = st().delivery || {};
+    if (!st().delivery[s.id]) {
+      const d = {};
+      roster().forEach((n) => { d[n] = 'pending'; });
+      st().delivery[s.id] = d;
+    }
+    A.persist();
+    renderRoom(s.id);
+  }
+
+  function copyText(text, btn) {
+    const done = () => {
+      if (!btn) return;
+      const old = btn.getAttribute('data-label') || btn.textContent;
+      btn.setAttribute('data-label', old);
+      btn.textContent = 'تم النسخ ✓';
+      setTimeout(() => { btn.textContent = old; }, 1600);
+    };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { /* تجاهل */ }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
+  }
+
+  function deliveryState(s) {
+    const d = (st().delivery || {})[s.id] || {};
+    const names = roster();
+    return {
+      names: names,
+      map: d,
+      sent: names.filter((n) => d[n] === 'sent').length,
+      pending: names.filter((n) => d[n] !== 'sent').length
+    };
+  }
+
+  function sendAll(s) {
+    const ds = deliveryState(s);
+    const targets = ds.names.filter((n) => ds.map[n] !== 'sent');
+    if (!targets.length) return;
+    st().delivery = st().delivery || {};
+    const d = st().delivery[s.id] || (st().delivery[s.id] = {});
+    targets.forEach((n) => { d[n] = 'sending'; });
+    A.persist();
+    paintDelivery(s);
+    targets.forEach((n, i) => {
+      setTimeout(() => {
+        const cur = ((st().delivery || {})[s.id]) || {};
+        cur[n] = 'sent';
+        A.persist();
+        paintDelivery(s);
+      }, 280 * (i + 1));
+    });
+  }
+
+  const DELIVERY_CHIP = {
+    sent: '<span class="chip ok">تم الإرسال</span>',
+    sending: '<span class="chip gold">يُرسل الآن…</span>',
+    pending: '<span class="chip grey">قيد الانتظار</span>'
+  };
+
+  function paintDelivery(s) {
+    const ds = deliveryState(s);
+    const list = document.getElementById('delivery-list');
+    const count = document.getElementById('delivery-count');
+    const btn = document.getElementById('send-all');
+    if (list) {
+      list.innerHTML = ds.names.map((n) => {
+        const state = ds.map[n] || 'pending';
+        return '<div class="person"><span class="avatar">' + esc(n.slice(0, 1)) + '</span>' +
+          '<span class="nm">' + esc(n) + '</span>' + (DELIVERY_CHIP[state] || DELIVERY_CHIP.pending) + '</div>';
+      }).join('');
+    }
+    if (count) count.textContent = ds.sent + ' من ' + ds.names.length;
+    if (btn) {
+      btn.disabled = ds.pending === 0;
+      btn.textContent = ds.pending === 0 ? 'وصل الرابط للجميع ✓' : (ds.sent ? 'أعد إرسال الرابط للباقي' : 'أرسل الرابط للجميع');
+    }
+  }
+
+  function renderLiveList() {
+    const sessions = (st().sessions || []).slice().sort((a, b) => a.start - b.start);
+    const rank = { live: 0, ready: 1, upcoming: 2, ended: 3 };
+    sessions.sort((a, b) => rank[A.sessionStatus(a)] - rank[A.sessionStatus(b)] || a.start - b.start);
+
+    const card = (s) => {
+      const status = A.sessionStatus(s);
+      const chip = status === 'live' ? '<span class="chip bad"><span class="dot-live" style="display:inline-block;margin-inline-end:5px"></span>جارية الآن</span>' :
+        (status === 'ready' ? '<span class="chip gold">جاهزة للبدء</span>' :
+          (status === 'ended' ? '<span class="chip grey">انتهت</span>' : '<span class="chip">قادمة</span>'));
+      return '<div class="card">' +
+        '<div class="row"><div class="grow"><h3 style="font-size:15.5px">' + esc(s.title) + '</h3>' +
+        '<div class="small muted">' + esc(s.skill) + ' · ' + esc(s.teacher) + '</div></div>' + chip + '</div>' +
+        '<div class="row" style="margin-top:10px"><span class="chip grey">' + fmtDay(s.start) + ' · ' + fmtTime(s.start) + '</span>' +
+        '<span class="chip grey">' + s.minutes + ' دقيقة</span><span style="flex:1"></span>' +
+        (status === 'live' && s.room ? '<a class="btn sm" href="' + jitsiUrl(s.room) + '" target="_blank" rel="noopener">انضم الآن</a>' : '') +
+        '<a class="btn sm ' + (status === 'live' && s.room ? 'ghost' : '') + '" href="#/room/' + s.id + '">' + (status === 'ready' ? 'ابدأ الحصة' : 'شاشة الحصة') + '</a></div>' +
+        '</div>';
+    };
+
+    $('#live-body').innerHTML = '' +
+      '<h1 style="font-size:20px">الحصص المباشرة</h1>' +
+      '<p class="small muted" style="margin-top:4px">المعلم يبدأ الحصة بضغطة واحدة، والمنصة تولّد رابط غرفة خاصًا بها وترسله لكل طالب.</p>' +
+      '<div class="notice" style="margin-top:12px">الغرفة على سيرفر Jitsi العام المجاني (meet.jit.si): بلا تطبيق وبلا حساب للطلاب. المعلم يفتحها من حسابه في جوجل. الحصص هناك محدودة بـ95 دقيقة منذ أكتوبر 2026.</div>' +
+      (sessions.length ? '<h2 class="section-title">الحصص</h2>' + sessions.map(card).join('') : '<div class="card" style="margin-top:12px"><div class="small muted">لا حصص. جدول حصة من لوحة المعلم.</div></div>');
+  }
+
+  function renderRoom(id) {
+    const s = (st().sessions || []).find((x) => x.id === id) || (st().sessions || [])[0];
+    if (!s) { A.go('#/live'); return; }
+    const status = A.sessionStatus(s);
+    const started = !!s.startedAt && status === 'live';
+    const url = s.room ? jitsiUrl(s.room) : '';
+
+    const notice = '<div class="notice"><b>عن الاعتمادية:</b> سيرفر Jitsi العام مجاني ومناسب لحصة عادية، لكنه قد يتباطأ مع الأعداد الكبيرة، والحصة عليه محدودة بـ95 دقيقة. للحصص الأطول أو الأعداد الكبيرة: سيرفر Jitsi خاص بالمركز (بلا حد للمدة أو العدد)، أو خادم صغير بنحو 14 دولارًا شهريًا.</div>';
+
+    if (!started) {
+      $('#room-body').innerHTML = '' +
+        '<div class="row" style="margin-bottom:10px"><a class="btn sm ghost" href="#/live">← الحصص</a><span style="flex:1"></span>' +
+        '<span class="chip ' + (status === 'ended' ? 'grey' : (status === 'ready' ? 'gold' : '')) + '">' +
+        (status === 'ended' ? 'انتهت' : (status === 'ready' ? 'جاهزة للبدء' : 'لم تبدأ')) + '</span></div>' +
+        '<h1 style="font-size:17px">' + esc(s.title) + '</h1>' +
+        '<div class="small muted">' + esc(s.teacher) + ' · ' + esc(s.skill) + ' · ' + fmtDay(s.start) + ' ' + fmtTime(s.start) + ' · ' + s.minutes + ' دقيقة</div>' +
+        '<div class="card" style="margin-top:14px;text-align:center;padding:22px 16px">' +
+          '<div class="chip gold">شاشة المعلم</div>' +
+          '<h2 style="margin-top:10px;font-size:18px">' + (status === 'ended' ? 'الحصة انتهت' : 'الحصة لم تبدأ بعد') + '</h2>' +
+          '<p class="small muted" style="margin-top:6px">بالضغط على الزر تُنشأ غرفة خاصة بالحصة، ويظهر رابطها هنا لإرساله لكل الطلاب.</p>' +
+          '<button class="btn block" id="start-class" style="margin-top:16px">' + (status === 'ended' ? 'ابدأ حصة جديدة' : 'ابدأ الحصة') + '</button>' +
+          '<div class="tiny muted" style="margin-top:10px">يفتح المعلم الغرفة مسجّلًا بحسابه في جوجل — هذه طريقة سيرفر Jitsi العام الآن. الطلاب يدخلون بالرابط بلا حساب.</div>' +
+        '</div>' +
+        notice;
+      $('#start-class').onclick = () => startSession(s);
+      return;
+    }
+
+    const ds = deliveryState(s);
+    const noteText = '🔔 بدأ ' + s.teacher + ' حصة «' + s.title + '» — انضم الآن: ' + url;
+    const tgText = '🔴 الحصة بدأت الآن\n' + s.title + '\n' + s.skill + ' · ' + s.minutes + ' دقيقة\nرابط الانضمام: ' + url;
+
+    $('#room-body').innerHTML = '' +
+      '<div class="row" style="margin-bottom:10px"><a class="btn sm ghost" href="#/live">← الحصص</a><span style="flex:1"></span>' +
+      '<span class="chip bad"><span class="dot-live" style="display:inline-block;margin-inline-end:5px"></span>جارية الآن</span></div>' +
+      '<h1 style="font-size:17px">' + esc(s.title) + '</h1>' +
+      '<div class="small muted">' + esc(s.teacher) + ' · ' + esc(s.skill) + ' · ' + s.minutes + ' دقيقة</div>' +
+
+      '<div class="card" style="margin-top:12px">' +
+        '<div class="card-head"><h2>رابط الحصة</h2><span class="spacer"></span><span class="chip">غرفة خاصة بهذه الحصة</span></div>' +
+        '<div class="link-box"><input id="room-url" type="text" readonly value="' + esc(url) + '"></div>' +
+        '<div class="row" style="margin-top:10px">' +
+          '<button class="btn sm soft" id="copy-link">نسخ الرابط</button>' +
+          '<a class="btn sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح الغرفة</a>' +
+          '<span style="flex:1"></span><button class="btn sm danger" id="end-class">إنهاء الحصة</button>' +
+        '</div>' +
+        '<div class="tiny muted" style="margin-top:8px">المعلم يفتح الغرفة من حسابه في جوجل (شرط meet.jit.si)، والطلاب يدخلون بالرابط مباشرة بلا حساب ولا تطبيق.</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head"><h2>إرسال الرابط للطلاب</h2><span class="spacer"></span><span class="chip" id="delivery-count">' + ds.sent + ' من ' + ds.names.length + '</span></div>' +
+        '<button class="btn block" id="send-all"' + (ds.pending === 0 ? ' disabled' : '') + '>' + (ds.pending === 0 ? 'وصل الرابط للجميع ✓' : (ds.sent ? 'أعد إرسال الرابط للباقي' : 'أرسل الرابط للجميع')) + '</button>' +
+        '<div class="people" id="delivery-list" style="margin-top:10px"></div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head"><h2>ما سيصل للطالب</h2></div>' +
+        '<div class="msg" style="background:#fff"><b>إشعار داخل المنصة</b>' + esc(noteText) + '</div>' +
+        '<div class="msg" style="margin-top:8px;background:#f2f8f5;border-color:#d6e9e0;white-space:pre-line"><b>رسالة تيليجرام</b>' + esc(tgText) + '</div>' +
+        '<div class="tiny muted" style="margin-top:8px">الإرسال في هذه النسخة تجريبي: الحالة تتغير هنا فقط، ولا تُرسل رسائل حقيقية بعد.</div>' +
+      '</div>' +
+
+      notice;
+
+    paintDelivery(s);
+    $('#copy-link').onclick = (e) => copyText(url, e.currentTarget);
+    $('#send-all').onclick = () => sendAll(s);
+    $('#end-class').onclick = () => {
+      s.endedAt = Date.now();
+      A.persist();
+      renderRoom(s.id);
+    };
+  }
+
+  /* ================= الاشتراك ================= */
+  function renderPricing() {
+    const plans = [
+      { name: 'تجربة مجانية', price: '0', per: 'بلا بطاقة', best: false, cta: 'ابدأ التجربة', feats: ['3 أيام كاملة من كل الميزات', 'أو 10 أسئلة يوميًا بلا حد زمني', 'تحليل المهارات والشرح لكل سؤال', 'لا يُطلب أي بيانات دفع'] },
+      { name: 'شهري', price: '49', per: 'ريال / شهر', best: true, cta: 'اشترك شهريًا', feats: ['محاولات اختبار كاملة غير محدودة', 'بنك الأخطاء والتدريب الموجّه', 'خطة يومية تكيفية حتى موعد الاختبار', 'حصص مباشرة أسبوعية'] },
+      { name: 'فصلي', price: '129', per: 'ريال / فصل دراسي', best: false, cta: 'اشترك للفصل', feats: ['كل ما في الشهري', 'توفير نحو 12٪ عن الدفع الشهري', 'تقرير جاهزية قبل الاختبار', 'أولوية في الحصص المباشرة'] }
+    ];
+
+    $('#pricing-body').innerHTML = '' +
+      '<h1 style="font-size:20px">الاشتراك</h1>' +
+      '<p class="small muted" style="margin-top:4px">خطط لطلاب القدرات: تجربة مجانية بلا بطاقة، ثم شهري أو فصلي. الأسعار معروضة بالريال.</p>' +
+      '<div class="plan-row" style="margin-top:14px">' +
+        plans.map((p) => '<div class="plan' + (p.best ? ' best' : '') + '" style="margin-bottom:12px">' +
+          (p.best ? '<span class="flag">الأكثر اختيارًا</span>' : '') +
+          '<h3>' + p.name + '</h3><div class="price">' + p.price + ' <small>' + p.per + '</small></div>' +
+          '<ul>' + p.feats.map((f) => '<li>' + f + '</li>').join('') + '</ul>' +
+          '<a class="btn ' + (p.best ? '' : 'ghost') + ' block" style="margin-top:12px" href="#/mock">' + p.cta + '</a>' +
+        '</div>').join('') +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><h2>ترخيص مدرسة أو مركز</h2></div>' +
+        '<div class="row"><div class="grow"><div class="price" style="font-size:26px">249 <small style="font-size:12.5px;color:#64756d">ريال / طالب / سنة</small></div>' +
+        '<div class="small muted">يشمل لوحة المعلم، تقرير الصف برابط واحد، ولوحة المركز لكل الفصول. الحد الأدنى 30 طالبًا.</div></div></div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><h2>طرق الدفع</h2></div>' +
+        '<div class="pay-methods">' +
+          '<span class="pay"><span class="logo">▮</span>مدى</span>' +
+          '<span class="pay"><span class="logo"></span>Apple Pay</span>' +
+          '<span class="pay"><span class="logo">◉</span>STC Pay</span>' +
+        '</div>' +
+        '<div class="notice" style="margin-top:12px">الدفع غير مُفعّل في هذه النسخة التجريبية، ولن يُخصم أي مبلغ. عند التشغيل تُربط بوابة سعودية (ميسر أو سلة) بحساب المركز، فتُحصَّل الاشتراكات بمدى وApple Pay وSTC Pay.</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><h2>أسئلة متكررة</h2></div>' +
+        '<div class="bank-item"><div class="q">هل الدرجة المعروضة هي درجة قياس؟</div><div class="small muted">لا. الدرجة تقديرية على مقياس 100 لقياس التقدم، ودرجة قياس الرسمية تُصدر من هيئة تقويم التعليم والتدريب.</div></div>' +
+        '<div class="bank-item"><div class="q">هل الأسئلة من أسئلة قياس الفعلية؟</div><div class="small muted">لا. كل الأسئلة من تأليفنا بأسلوب اختبار القدرات ومستواه، ولا تنقل أسئلة محمية الحقوق.</div></div>' +
+        '<div class="bank-item"><div class="q">كم مدة صلاحية درجة قياس؟</div><div class="small muted">خمس سنوات، ويمكن دخول الاختبار حتى خمس مرات.</div></div>' +
+      '</div>';
+  }
+
+  /* ================= بنك الأخطاء ================= */
+  function renderMistakes() {
+    const list = A.mistakeList ? A.mistakeList() : [];
+    const bySkill = {};
+    list.forEach((x) => { bySkill[x.q.skill] = (bySkill[x.q.skill] || 0) + 1; });
+    const chips = Object.keys(bySkill).map((s) => '<span class="chip">' + s + ' · ' + bySkill[s] + '</span>').join(' ');
+
+    $('#mistakes-body').innerHTML = '' +
+      '<h1 style="font-size:20px">بنك الأخطاء</h1>' +
+      '<p class="small muted" style="margin-top:4px">كل سؤال أخطأت فيه يعود إليك هنا حتى تتقنه، ثم يُحذف تلقائيًا.</p>' +
+      (list.length
+        ? '<div class="card" style="margin-top:12px"><div class="row"><div class="grow"><b>' + list.length + ' سؤالًا في البنك</b><div class="row" style="margin-top:6px;gap:5px">' + chips + '</div></div>' +
+          '<button class="btn" id="drill-mistakes">تدرّب على أخطائي</button></div></div>'
+        : '<div class="card" style="margin-top:12px"><b>البنك فاضٍ.</b><div class="small muted">كل إجابة صحيحة في الاختبار أو التدريب تُخرج سؤالها من البنك. ابدأ اختبارًا ليظهر هنا ما يحتاج مراجعة.</div><a class="btn sm" style="margin-top:10px" href="#/mock">ابدأ اختبارًا</a></div>') +
+      (list.length ? '<h2 class="section-title">الأسئلة</h2>' + list.map((x) =>
+        '<div class="card" style="margin-bottom:10px"><div class="row"><span class="chip">' + x.q.skill + '</span>' +
+        '<span class="chip bad">تكرر ' + x.n + ' مرة</span></div>' +
+        '<div class="q-text" style="font-size:14.5px;margin-top:8px">' + esc(x.q.q.length > 150 ? x.q.q.slice(0, 150) + '…' : x.q.q) + '</div>' +
+        '<div class="small muted" style="margin-top:6px">الإجابة الصحيحة: ' + esc(x.q.opts[x.q.a]) + '</div></div>').join('') : '');
+
+    const btn = $('#drill-mistakes');
+    if (btn) btn.onclick = () => {
+      const qs = list.map((x) => x.q);
+      startDrill('أخطائي', qs, 'تدريب على أخطائي');
+    };
+  }
+
+  /* ================= التصدير ================= */
+  A.renderResult = renderResult;
+  A.startDrill = startDrill;
+  A.renderDrill = renderDrill;
+  A.renderTeacher = renderTeacher;
+  A.renderLiveList = renderLiveList;
+  A.renderRoom = renderRoom;
+  A.renderPricing = renderPricing;
+  A.renderMistakes = renderMistakes;
+  A.jitsiUrl = jitsiUrl;
+})();

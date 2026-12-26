@@ -1,0 +1,810 @@
+/* منصة «مستوى» — منطق الواجهة. لا سيرفر: كل الحالة في localStorage. */
+(function () {
+  'use strict';
+
+  const D = window.QD;
+  const SKILLS = D.SKILLS;
+  const QUESTIONS = D.QUESTIONS;
+  const PASSAGES = D.PASSAGES;
+  const TABLES = D.TABLES;
+  const SECTIONS = D.SECTIONS;
+  const SKILL_NAMES = Object.keys(SKILLS);
+  const STORE = 'mustawa_state_v1';
+  const LETTERS = ['أ', 'ب', 'ج', 'د'];
+  const SHORT = {
+    'التناظر اللفظي': 'التناظر', 'إكمال الجمل': 'إكمال الجمل', 'الخطأ السياقي': 'الخطأ السياقي',
+    'استيعاب المقروء': 'الاستيعاب', 'الحساب': 'الحساب', 'الجبر': 'الجبر', 'الهندسة': 'الهندسة', 'تحليل البيانات': 'تحليل البيانات'
+  };
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const pct = (c, t) => (t ? Math.round((c / t) * 100) : 0);
+
+  /* ================= الحالة والتخزين ================= */
+  const SKILL_ORDER = SKILL_NAMES;
+
+  function cohortSeed() {
+    const rows = [
+      ['نورة القحطاني', 88, 6, [92, 88, 85, 90, 90, 84, 86, 88]],
+      ['عبدالله الحربي', 84, 5, [86, 80, 78, 84, 90, 82, 88, 80]],
+      ['فيصل العتيبي', 79, 4, [80, 76, 70, 82, 84, 78, 80, 72]],
+      ['سارة الدوسري', 75, 3, [78, 74, 72, 80, 76, 70, 74, 72]],
+      ['محمد الشهري', 71, 4, [72, 70, 64, 76, 74, 68, 72, 66]],
+      ['ريم الغامدي', 68, 3, [70, 66, 60, 74, 68, 64, 70, 62]],
+      ['خالد المطيري', 63, 2, [64, 60, 56, 68, 66, 58, 62, 56]],
+      ['لمى الزهراني', 59, 2, [60, 56, 50, 64, 60, 54, 58, 52]],
+      ['يوسف السبيعي', 54, 2, [56, 50, 44, 58, 54, 48, 52, 46]]
+    ];
+    return rows.map((r) => {
+      const per = {};
+      SKILL_ORDER.forEach((s, i) => { per[s] = r[3][i]; });
+      return { name: r[0], readiness: r[1], attempts: r[2], per: per, seed: true };
+    });
+  }
+
+  function seedSessions() {
+    const now = Date.now();
+    return [
+      { id: 'sess-live-1', title: 'مراجعة التناظر اللفظي — مجموعة أ', skill: 'التناظر اللفظي', start: now - 2 * 60000, minutes: 90, teacher: 'أ. عبدالرحمن الزهراني', room: null, startedAt: null, endedAt: null },
+      { id: 'sess-next-1', title: 'ورشة الهندسة: المساحات والزوايا', skill: 'الهندسة', start: now + 21 * 3600000, minutes: 75, teacher: 'أ. عبدالرحمن الزهراني', room: null, startedAt: null, endedAt: null }
+    ];
+  }
+
+  function freshState() {
+    return {
+      version: 1,
+      student: '',
+      entered: false,
+      role: 'student',
+      attempts: [],
+      drills: [],
+      custom: [],
+      sessions: seedSessions(),
+      mistakes: {},
+      streak: { day: '', count: 0 },
+      points: 0,
+      chat: {},
+      cohort: cohortSeed()
+    };
+  }
+
+  let state = null;
+
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (raw && raw.version === 1) {
+        state = raw;
+        if (!Array.isArray(state.sessions) || !state.sessions.length) state.sessions = seedSessions();
+        if (!Array.isArray(state.cohort) || !state.cohort.length) state.cohort = cohortSeed();
+        if (!state.mistakes) state.mistakes = {};
+        if (!state.streak) state.streak = { day: '', count: 0 };
+        if (typeof state.points !== 'number') state.points = 0;
+        return;
+      }
+    } catch (e) { /* تجاهل التخزين التالف */ }
+    state = freshState();
+    persist();
+  }
+
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* وضع التصفح الخاص */ }
+  }
+
+  const bank = () => QUESTIONS.concat(state.custom || []);
+
+  /* ================= أدوات مساعدة ================= */
+  function seededRandom(seedStr) {
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () {
+      h += 0x6d2b79f5;
+      let t = h;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffled(arr, rnd) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  const fmtClock = (sec) => {
+    const s = Math.max(0, Math.round(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  };
+
+  const RIYADH = { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hour12: true };
+  function fmtTime(ts) {
+    try {
+      return new Intl.DateTimeFormat('ar-SA-u-nu-latn', RIYADH).format(new Date(ts));
+    } catch (e) { return new Date(ts).toLocaleTimeString('ar'); }
+  }
+  function fmtDay(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    if (days === 0) return 'اليوم';
+    if (days === 1) return 'غدًا';
+    if (days === -1) return 'أمس';
+    try {
+      return new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    } catch (e) { return d.toLocaleDateString('ar'); }
+  }
+
+  function sessionStatus(s) {
+    if (s.endedAt) return 'ended';
+    if (s.startedAt) return 'live';
+    return Date.now() >= s.start ? 'ready' : 'upcoming';
+  }
+
+  /* ================= التنقل ================= */
+  const VIEWS = {
+    welcome: () => window.QDApp.renderWelcome(),
+    enter: () => window.QDApp.renderEnter(),
+    home: renderHome,
+    mock: renderMockStart,
+    test: () => {},
+    result: (arg) => window.QDApp.renderResult(arg),
+    drill: () => {},
+    teacher: () => window.QDApp.renderTeacher(),
+    live: () => window.QDApp.renderLiveList(),
+    room: (arg) => window.QDApp.renderRoom(arg),
+    pricing: () => window.QDApp.renderPricing(),
+    mistakes: () => window.QDApp.renderMistakes()
+  };
+
+  /* تُعرَّف واجهات النتيجة والتدريب ولوحة المعلم في views.js بعد هذا الملف */
+  function startDrill(skill) { window.QDApp.startDrill(skill); }
+
+  function go(hash) { location.hash = hash; }
+
+  function moduleView(name) {
+    const list = window.QDModules || [];
+    const m = list.find((x) => x.id === name);
+    return m ? (arg) => m.render(arg) : null;
+  }
+
+  function route() {
+    const raw = (location.hash || '#/').replace(/^#\/?/, '');
+    const parts = raw.split('/');
+    const name = parts[0] || 'home';
+    const arg = parts[1] || '';
+    const known = VIEWS[name] ? name : (moduleView(name) ? name : 'home');
+    const view = known;
+    closeModal();
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    const el = $('#view-' + view);
+    if (el) el.classList.add('active');
+
+    const navKey = { home: 'home', mock: 'mock', test: 'mock', result: 'home', drill: 'mock', teacher: 'teacher', live: 'live', room: 'live', pricing: 'pricing' }[view] || 'home';
+    document.querySelectorAll('[data-nav]').forEach((a) => {
+      a.classList.toggle('active', a.getAttribute('data-nav') === navKey);
+    });
+
+    const fn = VIEWS[view] || moduleView(view);
+    if (fn) fn(arg);
+
+    document.body.classList.toggle('landing-mode', view === 'welcome' || view === 'enter');
+    const act = document.getElementById('topbar-action');
+    if (act) {
+      if (state.entered) {
+        act.textContent = 'خروج';
+        act.onclick = (e) => { e.preventDefault(); state.entered = false; persist(); go('#/welcome'); route(); };
+      } else {
+        act.textContent = 'دخول';
+        act.onclick = (e) => { e.preventDefault(); go('#/enter'); route(); };
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+
+
+  function scoreItems(items) {
+    let correct = 0;
+    const per = {};
+    items.forEach((it) => {
+      const q = bank().find((x) => x.id === it.qid);
+      it.correct = q.a;
+      const ok = it.choice != null && it.choice === q.a;
+      if (ok) correct += 1;
+      if (!per[it.skill]) per[it.skill] = { c: 0, t: 0 };
+      per[it.skill].t += 1;
+      if (ok) per[it.skill].c += 1;
+    });
+    return { correct: correct, per: per };
+  }
+
+  function seedDemoAttempts() {
+    const prof = {
+      'التناظر اللفظي': 0.85, 'إكمال الجمل': 0.8, 'الخطأ السياقي': 0.5, 'استيعاب المقروء': 0.75,
+      'الحساب': 0.85, 'الجبر': 0.7, 'الهندسة': 0.6, 'تحليل البيانات': 0.8
+    };
+    if (!state.student) state.student = 'عبدالله الحربي';
+    const days = [18, 11, 5, 1];
+    const out = [];
+    days.forEach((d, k) => {
+      const kind = k % 2 ? 'quick' : 'full';
+      const id = 'demo-' + k;
+      const rnd = seededRandom(id);
+      const items = buildItems(kind);
+      items.forEach((it) => {
+        const q = bank().find((x) => x.id === it.qid);
+        it.order = shuffled([0, 1, 2, 3], rnd);
+        it.correct = q.a;
+        const p = (prof[it.skill] == null ? 0.7 : prof[it.skill]) + k * 0.05;
+        const good = rnd() < p;
+        const wrongs = [0, 1, 2, 3].filter((i) => i !== q.a);
+        it.choice = good ? q.a : wrongs[Math.floor(rnd() * 3)];
+      });
+      const sc = scoreItems(items);
+      const endedAt = Date.now() - d * 86400000;
+      out.push({
+        id: id, kind: kind, student: state.student, demo: true,
+        startedAt: endedAt - 26 * 60000, endedAt: endedAt,
+        minutes: blueprintMinutes(BLUEPRINTS[kind]),
+        sections: BLUEPRINTS[kind].sections.map((x) => ({ name: x.name, minutes: x.minutes })),
+        items: items, correct: sc.correct, total: items.length,
+        score: pct(sc.correct, items.length), perSkill: sc.per,
+        timeUsed: 22 * 60 + k * 60, reason: 'done', submitted: true
+      });
+    });
+    state.attempts = out.concat(state.attempts || []);
+    persist();
+    renderHome();
+  }
+
+
+  function riyadhDay(ts) {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date(ts || Date.now()));
+    } catch (e) { return new Date(ts || Date.now()).toISOString().slice(0, 10); }
+  }
+
+  function bumpStreak() {
+    const today = riyadhDay();
+    const yest = riyadhDay(Date.now() - 86400000);
+    const st2 = state.streak || (state.streak = { day: '', count: 0 });
+    if (st2.day === today) return;
+    st2.count = st2.day === yest ? (st2.count || 0) + 1 : 1;
+    st2.day = today;
+  }
+
+  function recordAttemptBookkeeping(a) {
+    state.mistakes = state.mistakes || {};
+    a.items.forEach((it) => {
+      const ok = it.choice != null && it.choice === it.correct;
+      if (ok) { if (state.mistakes[it.qid]) delete state.mistakes[it.qid]; }
+      else {
+        const cur = state.mistakes[it.qid] || { n: 0 };
+        state.mistakes[it.qid] = { skill: it.skill, at: Date.now(), n: cur.n + 1 };
+      }
+    });
+    state.points = (state.points || 0) + a.correct * 2 + 5;
+    bumpStreak();
+    persist();
+  }
+
+  function recordDrill(skill, correctIds, wrongIds) {
+    state.mistakes = state.mistakes || {};
+    correctIds.forEach((id) => { delete state.mistakes[id]; });
+    wrongIds.forEach((id) => {
+      const cur = state.mistakes[id] || { n: 0, skill: skill };
+      state.mistakes[id] = { skill: skill, at: Date.now(), n: cur.n + 1 };
+    });
+    state.points = (state.points || 0) + correctIds.length * 2;
+    bumpStreak();
+    persist();
+  }
+
+  function mistakeList() {
+    const m = state.mistakes || {};
+    return Object.keys(m).map((id) => {
+      const q = bank().find((x) => x.id === id);
+      return q ? { q: q, n: m[id].n || 1 } : null;
+    }).filter(Boolean);
+  }
+
+  /* ================= لوحة الطالب ================= */
+  function skillStats(attempts) {
+    const acc = {};
+    SKILL_ORDER.forEach((s) => { acc[s] = { c: 0, t: 0 }; });
+    attempts.forEach((a) => {
+      (a.items || []).forEach((it) => {
+        if (!acc[it.skill]) acc[it.skill] = { c: 0, t: 0 };
+        acc[it.skill].t += 1;
+        if (it.choice != null && it.choice === it.correct) acc[it.skill].c += 1;
+      });
+    });
+    const out = {};
+    SKILL_ORDER.forEach((s) => { out[s] = acc[s].t ? pct(acc[s].c, acc[s].t) : null; });
+    return out;
+  }
+
+  function readinessOf(attempts) {
+    if (!attempts.length) return null;
+    const last = attempts.slice(-3);
+    const w = [1, 2, 3].slice(3 - last.length);
+    let sum = 0, tw = 0;
+    last.forEach((a, i) => { sum += a.score * w[i]; tw += w[i]; });
+    return Math.round(sum / tw);
+  }
+
+  function ring(pctValue) {
+    const r = 40, c = 2 * Math.PI * r;
+    const val = pctValue == null ? 0 : clamp(pctValue, 0, 100);
+    const off = c - (val / 100) * c;
+    return '<div class="ring"><svg width="96" height="96" viewBox="0 0 96 96">' +
+      '<circle cx="48" cy="48" r="40" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8"/>' +
+      '<circle cx="48" cy="48" r="40" fill="none" stroke="#7fd7bd" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '"/>' +
+      '</svg><div class="ring-label"><div><b>' + (pctValue == null ? '—' : val) + '</b><span>الجاهزية</span></div></div></div>';
+  }
+
+  function renderHome() {
+    const attempts = (state.attempts || []).slice().sort((a, b) => a.endedAt - b.endedAt);
+    const readiness = readinessOf(attempts);
+    const stats = skillStats(attempts);
+    const last = attempts[attempts.length - 1];
+    const name = state.student || 'طالب تجريبي';
+
+    const ranked = SKILL_ORDER
+      .map((s) => ({ s: s, v: stats[s] }))
+      .filter((x) => x.v != null)
+      .sort((a, b) => a.v - b.v);
+
+    const trend = attempts.slice(-6).map((a) => {
+      const h = clamp(a.score, 6, 100);
+      const top = a === last ? ' class="top"' : '';
+      return '<a class="col" href="#/result/' + a.id + '" title="افتح نتيجة هذه المحاولة"><i' + top + ' style="height:' + h + '%"></i><span>' + a.score + '</span></a>';
+    }).join('');
+
+    const board = (state.cohort || []).map((c) => ({ name: c.name, pts: c.attempts * 40 + c.readiness }))
+      .concat([{ name: state.student || 'أنت', pts: state.points || 0, you: true }])
+      .sort((x, y) => y.pts - x.pts)
+      .slice(0, 5);
+    const liveNow = state.sessions.filter((s) => sessionStatus(s) === 'live' && s.room);
+    const readyNow = state.sessions.filter((s) => sessionStatus(s) === 'ready');
+    const nextUp = state.sessions.filter((s) => sessionStatus(s) === 'upcoming').sort((a, b) => a.start - b.start)[0];
+    const liveS = liveNow[0];
+    const liveHref = liveS ? 'https://meet.jit.si/' + liveS.room : '#/live';
+    const liveTarget = liveS ? ' target="_blank" rel="noopener"' : '';
+    const liveText = liveS ? 'حصة جارية الآن — انضم بالرابط مباشرة.'
+      : (readyNow.length ? 'موعد الحصة حان — المعلم لم يبدأها بعد.' : (nextUp ? 'الحصة القادمة ' + fmtDay(nextUp.start) + ' ' + fmtTime(nextUp.start) + '.' : 'لا حصص مجدولة الآن.'));
+
+    let html = '' +
+      '<div class="hero">' +
+        '<h1>أهلًا' + (state.student ? '، ' + esc(state.student) : '') + '</h1>' +
+        '<p>جاهزيتك لاختبار القدرات، محسوبة من محاولاتك ومهاراتك الفرعية.</p>' +
+        '<div class="hero-row">' +
+          ring(readiness) +
+          '<div class="hero-stats">' +
+            '<div class="hero-stat"><b>' + attempts.length + '</b><span>محاولة محفوظة</span></div>' +
+            '<div class="hero-stat"><b>' + (last ? last.score : '—') + '</b><span>آخر نتيجة</span></div>' +
+            '<div class="hero-stat"><b>' + (ranked.length ? (SHORT[ranked[ranked.length - 1].s] || ranked[ranked.length - 1].s) : '—') + '</b><span>أقوى مهارة</span></div>' +
+            '<div class="hero-stat"><b>' + (ranked.length ? (SHORT[ranked[0].s] || ranked[0].s) : '—') + '</b><span>أضعف مهارة</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="quick-actions">' +
+        '<a class="qa" href="#/mock"><span class="ico">▤</span><b>اختبار تجريبي</b><span>40 سؤالًا في 40 دقيقة، بقسمين وبتحليل بعد التسليم.</span></a>' +
+        '<button class="qa" id="qa-drill"><span class="ico">◎</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
+        '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">◍</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
+        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">↺</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
+      '</div>' +
+
+      '<div class="grid two" style="margin-top:12px">' +
+        '<div class="card" style="margin:0"><div class="tiny muted">سلسلة الأيام</div>' +
+          '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:24px">' + ((state.streak && state.streak.count) || 0) + '</b><span class="small muted">يوم متتابع</span></div>' +
+          '<div class="tiny muted" style="margin-top:2px">اختبار أو تدريب اليوم يحفظ السلسلة.</div></div>' +
+        '<div class="card" style="margin:0"><div class="tiny muted">نقاطك</div>' +
+          '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:24px">' + (state.points || 0) + '</b><span class="small muted">نقطة</span></div>' +
+          '<div class="tiny muted" style="margin-top:2px">إجابة صحيحة = نقطتان، واختبار مكتمل = 5 نقاط.</div></div>' +
+      '</div>' +
+
+      '<div class="card"><div class="card-head"><h2>لوحة الصدارة هذا الأسبوع</h2><span class="spacer"></span><span class="chip grey">الصف</span></div>' +
+        board.map((b, i) => '<div class="student-row"><span class="rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
+          '<span class="who"><b>' + esc(b.name) + '</b>' + (b.you ? ' <span class="chip gold">أنت</span>' : '') + '</span>' +
+          '<span class="ready"><b>' + b.pts + '</b><span class="tiny muted">نقطة</span></span></div>').join('') +
+      '</div>' +
+
+      (attempts.length ? '' :
+        '<div class="card" style="margin-top:12px"><div class="grow"><b>لم تُسجَّل أي محاولة بعد.</b>' +
+        '<div class="small muted">ابدأ اختبارًا تجريبيًا (40 سؤالًا) أو اختبارًا سريعًا (12 سؤالًا) لتظهر لك جاهزيتك وتحليل مهاراتك هنا. أو اعرض اللوحة ببيانات تجريبية لطالب عنده أربع محاولات.</div>' +
+        '<div class="row" style="margin-top:10px"><a class="btn sm" href="#/mock">ابدأ اختبارًا</a>' +
+        '<button class="btn sm ghost" id="demo-fill">اعرض لوحة ببيانات تجريبية</button></div></div></div>') +
+
+      (attempts.length ? '<div class="card" style="margin-top:12px"><div class="card-head"><h2>تطور النتيجة</h2><span class="spacer"></span><span class="chip grey">آخر ' + Math.min(6, attempts.length) + ' محاولات</span></div><div class="trend">' + trend + '</div><div class="tiny muted" style="margin-top:8px">الدرجة تقديرية على مقياس 100، وليست درجة قياس الرسمية.</div></div>' : '') +
+
+      '<h2 class="section-title">المهارات الفرعية</h2>' +
+      '<div class="card">' +
+        '<div class="card-head"><h3>الأقوى والأضعف</h3><span class="spacer"></span><button class="btn sm ghost" id="qa-all">كل المهارات</button></div>' +
+        (ranked.length
+          ? ranked.slice(0, 5).map((x) =>
+              '<div class="skill-row"><span class="name">' + x.s + '</span>' +
+              '<span class="bar' + (x.v < 60 ? ' bad' : (x.v < 75 ? ' warn' : '')) + '"><i style="width:' + x.v + '%"></i></span>' +
+              '<span class="pct">' + x.v + '٪</span>' +
+              '<button class="skill-btn" data-drill="' + esc(x.s) + '">تدرّب</button></div>').join('')
+          : '<div class="small muted">تظهر المهارات بعد أول اختبار. عدد الأسئلة المتاحة الآن: ' + QUESTIONS.length + ' سؤالًا موزعة على ' + SKILL_NAMES.length + ' مهارات.</div>') +
+      '</div>';
+
+    $('#home-body').innerHTML = html;
+    $('#qa-drill').onclick = openSkillPicker;
+    const demoBtn = $('#demo-fill');
+    if (demoBtn) demoBtn.onclick = seedDemoAttempts;
+    const allBtn = $('#qa-all');
+    if (allBtn) allBtn.onclick = openSkillPicker;
+    $('#home-body').querySelectorAll('[data-drill]').forEach((b) => {
+      b.onclick = () => startDrill(b.getAttribute('data-drill'));
+    });
+  }
+
+  function openSkillPicker() {
+    const stats = skillStats(state.attempts || []);
+    const body = '<h3>اختر مهارة للتدريب</h3><p class="small muted">التدريب يجلب أسئلة من هذه المهارة فقط، ويعرض الشرح بعد كل سؤال.</p>' +
+      '<div style="margin-top:12px">' + SKILL_ORDER.map((s) => {
+        const n = bank().filter((q) => q.skill === s).length;
+        return '<div class="skill-row"><span class="name">' + s + '<div class="tiny muted">' + SKILLS[s].blurb + '</div></span>' +
+          '<span class="chip grey">' + n + ' سؤالًا</span>' +
+          '<button class="skill-btn" data-pick="' + esc(s) + '">ابدأ</button></div>';
+      }).join('') + '</div>';
+    openModal(body);
+    $('#modal-body').querySelectorAll('[data-pick]').forEach((b) => {
+      b.onclick = () => { closeModal(); startDrill(b.getAttribute('data-pick')); };
+    });
+  }
+
+  /* ================= بدء الاختبار ================= */
+  const BLUEPRINTS = {
+    full: {
+      label: 'الاختبار الكامل',
+      sections: [
+        { name: 'القسم الأول — لفظي', minutes: 25, plan: { 'التناظر اللفظي': 12, 'إكمال الجمل': 12 } },
+        { name: 'القسم الثاني — لفظي', minutes: 25, plan: { 'الخطأ السياقي': 10, 'استيعاب المقروء': 14 } },
+        { name: 'القسم الثالث — كمي', minutes: 25, plan: { 'الحساب': 12, 'الجبر': 12 } },
+        { name: 'القسم الرابع — كمي', minutes: 25, plan: { 'الهندسة': 12, 'تحليل البيانات': 12 } },
+        { name: 'القسم الخامس — مختلط', minutes: 25, count: 24 }
+      ]
+    },
+    quick: {
+      label: 'اختبار سريع',
+      sections: [
+        { name: 'قسم لفظي', minutes: 6, plan: { 'التناظر اللفظي': 2, 'إكمال الجمل': 2, 'الخطأ السياقي': 1, 'استيعاب المقروء': 1 } },
+        { name: 'قسم كمي', minutes: 6, plan: { 'الحساب': 2, 'الجبر': 2, 'الهندسة': 1, 'تحليل البيانات': 1 } }
+      ]
+    }
+  };
+
+  function blueprintCount(bp) {
+    return bp.sections.reduce((n, sec) => n + (sec.count || Object.values(sec.plan || {}).reduce((a, b) => a + b, 0)), 0);
+  }
+  function blueprintMinutes(bp) {
+    return bp.sections.reduce((n, sec) => n + sec.minutes, 0);
+  }
+
+  function renderMockStart() {
+    const full = BLUEPRINTS.full, quick = BLUEPRINTS.quick;
+    const count = blueprintCount;
+    const html = '' +
+      '<h1 style="font-size:20px">اختبار تجريبي</h1>' +
+      '<p class="small muted" style="margin-top:4px">محاكاة لبنية اختبار القدرات: قسم لفظي ثم قسم كمي، مؤقت واحد، ولا رجوع إلى سؤال سابق.</p>' +
+      '<div class="card" style="margin-top:14px">' +
+        '<label class="field"><span>الاسم الذي يظهر في النتيجة ولوحة المعلم</span>' +
+        '<input id="student-name" type="text" maxlength="40" placeholder="مثال: عبدالله الحربي" value="' + esc(state.student) + '"></label>' +
+        '<div class="grid two" style="margin-top:6px">' +
+          '<div class="kpi"><div class="label">' + full.label + '</div><div class="value">' + count(full) + ' <small>سؤالًا</small></div><div class="tiny muted">' + full.sections.length + ' أقسام · ' + blueprintMinutes(full) + ' دقيقة</div></div>' +
+          '<div class="kpi"><div class="label">' + quick.label + '</div><div class="value">' + count(quick) + ' <small>سؤالًا</small></div><div class="tiny muted">' + quick.sections.length + ' أقسام · ' + blueprintMinutes(quick) + ' دقيقة</div></div>' +
+        '</div>' +
+        '<div class="btn-row" style="display:grid;gap:8px;margin-top:12px">' +
+          '<button class="btn block" id="start-full">ابدأ الاختبار الكامل (' + count(full) + ' سؤالًا · ' + blueprintMinutes(full) + ' دقيقة)</button>' +
+          '<button class="btn ghost block" id="start-quick">اختبار سريع (' + count(quick) + ' سؤالًا · ' + blueprintMinutes(quick) + ' دقيقة)</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h3 style="font-size:15px">قبل أن تبدأ</h3>' +
+        '<ul class="small" style="margin-top:8px;color:#33473f">' +
+          '<li>' + full.sections.length + ' أقسام بالترتيب، كل قسم ' + full.sections[0].minutes + ' دقيقة، ولا رجوع إلى قسم سابق.</li>' +
+          '<li>لا يمكن الرجوع إلى سؤال سابق، ولا تغيير إجابة بعد الانتقال.</li>' +
+          '<li>ينتقل تلقائيًا إلى القسم التالي عند انتهاء وقته، ويُسلَّم الاختبار عند نهاية القسم الأخير.</li>' +
+          '<li>بعد التسليم تظهر الدرجة وتحليل لكل مهارة فرعية، ثم تدريب موجّه على أضعف المهارات.</li>' +
+        '</ul>' +
+        '<div class="tiny muted" style="margin-top:8px">الأسئلة من تأليفنا بأسلوب اختبار القدرات، والدرجة تقديرية على مقياس 100 وليست درجة قياس الرسمية.</div>' +
+      '</div>';
+    $('#mock-body').innerHTML = html;
+    $('#start-full').onclick = () => beginAttempt('full');
+    $('#start-quick').onclick = () => beginAttempt('quick');
+  }
+
+  /* ================= تشغيل الاختبار ================= */
+  const runner = { active: false, attempt: null, secIdx: 0, idx: 0, timer: null, deadline: 0, atBreak: false, selected: null };
+
+  function buildItems(kind) {
+    const bp = BLUEPRINTS[kind];
+    const pool = bank();
+    const used = new Set();
+    const items = [];
+    bp.sections.forEach((sec, si) => {
+      const picked = [];
+      if (sec.plan) {
+        Object.keys(sec.plan).forEach((skill) => {
+          const avail = pool.filter((q) => q.skill === skill && !used.has(q.id));
+          shuffled(avail, Math.random).slice(0, sec.plan[skill]).forEach((q) => { used.add(q.id); picked.push(q); });
+        });
+      } else {
+        const avail = pool.filter((q) => !used.has(q.id));
+        shuffled(avail, Math.random).slice(0, sec.count || 24).forEach((q) => { used.add(q.id); picked.push(q); });
+      }
+      shuffled(picked, Math.random).forEach((q) => items.push({ qid: q.id, skill: q.skill, section: si }));
+    });
+    return items;
+  }
+
+  function beginAttempt(kind) {
+    const nameInput = $('#student-name');
+    const name = (nameInput && nameInput.value.trim()) || state.student || 'طالب تجريبي';
+    state.student = name;
+    persist();
+
+    const id = 'att-' + Date.now();
+    const items = buildItems(kind);
+    const bp = BLUEPRINTS[kind];
+    const rnd = seededRandom(id);
+
+    items.forEach((it) => {
+      const q = bank().find((x) => x.id === it.qid);
+      it.order = shuffled([0, 1, 2, 3], rnd);
+      it.correct = q.a;
+      it.choice = null;
+    });
+
+    runner.active = true;
+    runner.attempt = {
+      id: id,
+      kind: kind,
+      student: name,
+      startedAt: Date.now(),
+      sections: bp.sections.map((x) => ({ name: x.name, minutes: x.minutes })),
+      items: items,
+      score: 0,
+      correct: 0,
+      total: items.length
+    };
+    runner.secIdx = 0;
+    runner.idx = 0;
+    runner.atBreak = false;
+    runner.selected = null;
+    runner.deadline = Date.now() + bp.sections[0].minutes * 60000;
+
+    go('#/test');
+    route();
+    renderRunner();
+    startTimer();
+  }
+
+  function startSection(si) {
+    const a = runner.attempt;
+    if (!a) return;
+    runner.secIdx = si;
+    runner.atBreak = false;
+    runner.deadline = Date.now() + a.sections[si].minutes * 60000;
+    startTimer();
+    renderRunner();
+  }
+
+  function startTimer() {
+    if (runner.timer) clearInterval(runner.timer);
+    runner.timer = setInterval(() => {
+      const left = (runner.deadline - Date.now()) / 1000;
+      const node = $('#timer');
+      if (node) {
+        node.textContent = fmtClock(left);
+        node.classList.toggle('low', left <= 120);
+      }
+      if (left <= 0) {
+        const a = runner.attempt;
+        if (a && runner.secIdx < a.sections.length - 1) startSection(runner.secIdx + 1);
+        else finishAttempt('time');
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (runner.timer) clearInterval(runner.timer);
+    runner.timer = null;
+  }
+
+  function currentItem() { return runner.attempt.items[runner.idx]; }
+
+  function renderRunner() {
+    const a = runner.attempt;
+    if (!a) { go('#/mock'); return; }
+    const sec = a.sections[runner.secIdx];
+    const it = a.items[runner.idx];
+    const left = Math.max(0, (runner.deadline - Date.now()) / 1000);
+
+    if (runner.atBreak) {
+      const prev = a.sections[runner.secIdx - 1];
+      const nextCount = a.items.filter((x) => x.section === runner.secIdx).length;
+      $('#test-body').innerHTML = '' +
+        '<div class="q-card center" style="padding:28px 18px">' +
+          '<div class="chip gold">انتقال بين الأقسام</div>' +
+          '<h2 style="margin-top:12px;font-size:19px">انتهى ' + esc(prev ? prev.name : 'القسم') + '</h2>' +
+          '<p class="small muted" style="margin-top:6px">لا يمكن الرجوع إلى أسئلة القسم السابق. التالي: ' + esc(sec.name) + ' (' + nextCount + ' سؤالًا · ' + sec.minutes + ' دقيقة).</p>' +
+          '<button class="btn block" id="start-section" style="margin-top:16px">ابدأ ' + esc(sec.name) + '</button>' +
+        '</div>';
+      $('#start-section').onclick = () => startSection(runner.secIdx);
+      return;
+    }
+
+    const q = bank().find((x) => x.id === it.qid);
+    const answered = a.items.filter((x) => x.choice != null).length;
+    const secItems = a.items.filter((x) => x.section === runner.secIdx);
+    const posInSec = secItems.indexOf(it) + 1;
+
+    let extra = '';
+    if (q.passage && PASSAGES[q.passage]) {
+      const p = PASSAGES[q.passage];
+      extra = '<div class="passage"><b>«' + p.title + '»</b>' + p.text + '</div>';
+    }
+    if (q.table && TABLES[q.table]) {
+      const t = TABLES[q.table];
+      extra = '<div class="datatable"><table><caption>' + t.caption + '</caption><thead><tr>' +
+        t.head.map((h) => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' +
+        t.rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div>';
+    }
+
+    const optsHtml = it.order.map((origIdx, pos) => {
+      const sel = it.choice === origIdx ? ' selected' : '';
+      return '<button class="opt' + sel + '" data-opt="' + origIdx + '"><span class="k">' + LETTERS[pos] + '</span><span>' + esc(q.opts[origIdx]) + '</span></button>';
+    }).join('');
+
+    const isLastOverall = runner.idx === a.items.length - 1;
+
+    $('#test-body').innerHTML = '' +
+      '<div class="test-head">' +
+        '<span class="chip">' + esc(sec.name) + '</span>' +
+        '<span class="small muted">قسم ' + (runner.secIdx + 1) + ' من ' + a.sections.length + '</span>' +
+        '<span class="spacer" style="flex:1"></span>' +
+        '<span class="timer' + (left <= 120 ? ' low' : '') + '" id="timer">' + fmtClock(left) + '</span>' +
+      '</div>' +
+      '<div class="progress-line"><i style="width:' + ((posInSec - 1) / secItems.length * 100) + '%"></i></div>' +
+      '<div class="q-card">' +
+        '<div class="q-meta"><span class="chip grey">سؤال ' + posInSec + ' من ' + secItems.length + '</span>' +
+        '<span class="chip grey">أُجيب ' + answered + ' من ' + a.total + '</span></div>' +
+        extra +
+        '<div class="q-text">' + esc(q.q) + '</div>' +
+        '<div class="opts" id="opts">' + optsHtml + '</div>' +
+        '<div class="test-actions">' +
+          '<button class="btn ghost" id="skip">تخطّي</button>' +
+          '<button class="btn" id="next"' + (it.choice == null ? ' disabled' : '') + '>' + (isLastOverall ? 'إنهاء الاختبار' : 'التالي') + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tiny muted center" style="margin-top:10px">لا رجوع إلى سؤال سابق. عند انتهاء وقت القسم ينتقل تلقائيًا إلى القسم التالي.</div>';
+
+    $('#opts').querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        it.choice = Number(b.getAttribute('data-opt'));
+        $('#opts').querySelectorAll('.opt').forEach((o) => o.classList.remove('selected'));
+        b.classList.add('selected');
+        const next = $('#next');
+        if (next) next.disabled = false;
+      };
+    });
+
+    $('#skip').onclick = () => { it.choice = null; advance(); };
+    $('#next').onclick = () => advance();
+  }
+
+  function advance() {
+    const a = runner.attempt;
+    const it = a.items[runner.idx];
+    const nextItem = a.items[runner.idx + 1];
+    if (!nextItem) { finishAttempt('done'); return; }
+    if (nextItem.section !== it.section) {
+      runner.idx += 1;
+      runner.secIdx = nextItem.section;
+      runner.atBreak = true;
+      renderRunner();
+      return;
+    }
+    runner.idx += 1;
+    renderRunner();
+  }
+
+  function finishAttempt(reason) {
+    stopTimer();
+    const a = runner.attempt;
+    if (!a) return;
+    const endedAt = Date.now();
+    let correct = 0;
+    const per = {};
+    a.items.forEach((it) => {
+      const q = bank().find((x) => x.id === it.qid);
+      const isCorrect = it.choice != null && it.choice === q.a;
+      it.correct = q.a;
+      if (isCorrect) correct += 1;
+      if (!per[it.skill]) per[it.skill] = { c: 0, t: 0 };
+      per[it.skill].t += 1;
+      if (isCorrect) per[it.skill].c += 1;
+    });
+    a.correct = correct;
+    a.score = pct(correct, a.total);
+    a.endedAt = endedAt;
+    a.timeUsed = Math.round((endedAt - a.startedAt) / 1000);
+    a.perSkill = per;
+    a.reason = reason;
+    a.submitted = true;
+
+    state.attempts = (state.attempts || []).concat([a]);
+    recordAttemptBookkeeping(a);
+
+    runner.active = false;
+    runner.attempt = null;
+    go('#/result/' + a.id);
+  }
+
+  /* ================= نافذة عامة ================= */
+  function openModal(html) {
+    $('#modal-body').innerHTML = html;
+    $('#modal').classList.add('open');
+  }
+  function closeModal() {
+    $('#modal').classList.remove('open');
+  }
+
+  window.QDApp = {
+    state: () => state,
+    persist: persist,
+    bank: bank,
+    esc: esc,
+    pct: pct,
+    clamp: clamp,
+    skillStats: skillStats,
+    readinessOf: readinessOf,
+    fmtTime: fmtTime,
+    fmtDay: fmtDay,
+    sessionStatus: sessionStatus,
+    openModal: openModal,
+    closeModal: closeModal,
+    go: go,
+    route: route,
+    load: load,
+    SKILL_ORDER: SKILL_ORDER,
+    SKILLS: SKILLS,
+    QUESTIONS: QUESTIONS,
+    LETTERS: LETTERS,
+    cohortSeed: cohortSeed,
+    seedSessions: seedSessions,
+    seedDemoAttempts: seedDemoAttempts,
+    recordDrill: recordDrill,
+    mistakeList: mistakeList,
+    riyadhDay: riyadhDay,
+    bumpStreak: bumpStreak,
+    registerModule: (mod) => { window.QDModules = window.QDModules || []; window.QDModules.push(mod); },
+    modules: () => window.QDModules || [],
+    BLUEPRINTS: BLUEPRINTS,
+    LETTERS: LETTERS
+  };
+
+  /* ================= الإقلاع ================= */
+  document.addEventListener('DOMContentLoaded', function () {
+    load();
+    if (/^#\/(test|drill)/.test(location.hash || '')) location.hash = '#/mock';
+    const h = location.hash || '';
+    if (!state.entered && (h === '' || h === '#/' || h === '#/home')) location.hash = '#/welcome';
+    route();
+    window.addEventListener('hashchange', route);
+    const modal = document.getElementById('modal');
+    if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  });
+})();

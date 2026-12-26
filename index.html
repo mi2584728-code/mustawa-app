@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6e5c">
+<title>مستوى — منصة تدريب القدرات</title>
+<meta name="description" content="منصة تدريب على اختبار القدرات العام: اختبار تجريبي موقوت، تحليل الأداء بحسب المهارة، وتدريب موجّه على نقاط الضعف، مع لوحة للمعلم وحصص مباشرة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6e5c'/%3E%3Ctext x='32' y='44' font-size='34' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3E%D9%85%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="#/" aria-label="مستوى — الصفحة الرئيسية">
+      <span class="logo-mark">م</span>
+      <span>مستوى<small>تدريب القدرات</small></span>
+    </a>
+    <span class="spacer"></span>
+    <nav class="desktop-nav" id="desktop-nav">
+      <a href="#/" data-nav="home">الرئيسية</a>
+      <a href="#/mock" data-nav="mock">اختبار تجريبي</a>
+      <a href="#/live" data-nav="live">الحصص المباشرة</a>
+      <a href="#/teacher" data-nav="teacher">لوحة المعلم</a>
+      <a href="#/pricing" data-nav="pricing">الاشتراك</a>
+    </nav>
+    <a class="topbar-action" id="topbar-action" href="#/enter">دخول</a>
+    <span class="badge-demo">نسخة تجريبية</span>
+  </div>
+</header>
+
+<main>
+  <section class="view" id="view-welcome"><div id="welcome-body"></div></section>
+  <section class="view" id="view-enter"><div id="enter-body"></div></section>
+  <section class="view" id="view-home"><div id="home-body"></div></section>
+  <section class="view" id="view-mock"><div id="mock-body"></div></section>
+  <section class="view" id="view-test"><div id="test-body" class="test-shell"></div></section>
+  <section class="view" id="view-result"><div id="result-body"></div></section>
+  <section class="view" id="view-drill"><div id="drill-body" class="test-shell"></div></section>
+  <section class="view" id="view-teacher"><div id="teacher-body"></div></section>
+  <section class="view" id="view-live"><div id="live-body"></div></section>
+  <section class="view" id="view-room"><div id="room-body"></div></section>
+  <section class="view" id="view-mistakes"><div id="mistakes-body"></div></section>
+  <section class="view" id="view-pricing"><div id="pricing-body"></div></section>
+</main>
+
+<nav class="tabbar" id="tabbar" aria-label="التنقل">
+  <a href="#/" data-nav="home"><svg viewBox="0 0 20 20"><path d="M3 9.5 10 3.2l7 6.3V16a1.3 1.3 0 0 1-1.3 1.3H12v-5H8v5H4.3A1.3 1.3 0 0 1 3 16z"/></svg>الرئيسية</a>
+  <a href="#/mock" data-nav="mock"><svg viewBox="0 0 20 20"><rect x="4.2" y="2.8" width="11.6" height="14.4" rx="2"/><path d="M7.2 6.6h5.6M7.2 9.8h5.6M7.2 13h3.4"/></svg>اختبار</a>
+  <a href="#/live" data-nav="live"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.4"/><path d="M5.6 5.6a6.2 6.2 0 0 0 0 8.8M14.4 5.6a6.2 6.2 0 0 1 0 8.8"/></svg>مباشر</a>
+  <a href="#/teacher" data-nav="teacher"><svg viewBox="0 0 20 20"><circle cx="7.4" cy="6.8" r="2.6"/><path d="M2.8 16.6c0-2.5 2-4.3 4.6-4.3s4.6 1.8 4.6 4.3"/><path d="M13.4 5.6a2.4 2.4 0 0 1 0 4.6M15.4 16.4c0-1.7-.5-3-1.4-3.9"/></svg>المعلم</a>
+  <a href="#/pricing" data-nav="pricing"><svg viewBox="0 0 20 20"><rect x="2.6" y="4.8" width="14.8" height="10.4" rx="2"/><path d="M2.6 8.4h14.8"/></svg>الاشتراك</a>
+</nav>
+
+<div class="modal-back" id="modal"><div class="modal" id="modal-body"></div></div>
+
+<footer style="max-width:1080px;margin:0 auto;padding:8px 16px 26px;color:#64756d;font-size:11.5px;line-height:1.8">
+  منصة «مستوى» — نسخة تجريبية للعرض. البيانات (النتائج، الأسئلة المضافة، الحضور) محفوظة على متصفحك فقط.
+  الأسئلة من تأليفنا بأسلوب اختبار القدرات العام ولا تنقل أسئلة هيئة تقويم التعليم والتدريب.
+  الدرجات المعروضة تقديرية ولا تُعد درجة رسمية من قياس.
+</footer>
+
+<script src="data.js"></script>
+<script src="data2.js"></script>
+<script src="data3.js"></script>
+<script src="data4.js"></script>
+<script src="app.js"></script>
+<script src="landing.js"></script>
+<script src="views.js"></script>
+</body>
+</html>
