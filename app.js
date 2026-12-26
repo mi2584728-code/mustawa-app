@@ -64,6 +64,8 @@
       mistakes: {},
       streak: { day: '', count: 0 },
       points: 0,
+      examDate: '',
+      activity: [],
       chat: {},
       cohort: cohortSeed()
     };
@@ -81,6 +83,8 @@
         if (!state.mistakes) state.mistakes = {};
         if (!state.streak) state.streak = { day: '', count: 0 };
         if (typeof state.points !== 'number') state.points = 0;
+        if (!Array.isArray(state.activity)) state.activity = [];
+        if (typeof state.examDate !== 'string') state.examDate = '';
         return;
       }
     } catch (e) { /* تجاهل التخزين التالف */ }
@@ -126,7 +130,7 @@
   const RIYADH = { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hour12: true };
   function fmtTime(ts) {
     try {
-      return new Intl.DateTimeFormat('ar-SA-u-nu-latn', RIYADH).format(new Date(ts));
+      return new Intl.DateTimeFormat('ar-SA-u-nu-latn', Object.assign({ numberingSystem: 'latn' }, RIYADH)).format(new Date(ts));
     } catch (e) { return new Date(ts).toLocaleTimeString('ar'); }
   }
   function fmtDay(ts) {
@@ -137,7 +141,7 @@
     if (days === 1) return 'غدًا';
     if (days === -1) return 'أمس';
     try {
-      return new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+      return new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', numberingSystem: 'latn', weekday: 'long', day: 'numeric', month: 'long' }).format(d);
     } catch (e) { return d.toLocaleDateString('ar'); }
   }
 
@@ -160,6 +164,7 @@
     live: () => window.QDApp.renderLiveList(),
     room: (arg) => window.QDApp.renderRoom(arg),
     pricing: () => window.QDApp.renderPricing(),
+    plan: () => window.QDApp.renderPlan(),
     mistakes: () => window.QDApp.renderMistakes()
   };
 
@@ -266,11 +271,19 @@
 
   function riyadhDay(ts) {
     try {
-      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date(ts || Date.now()));
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', numberingSystem: 'latn' }).format(new Date(ts || Date.now()));
     } catch (e) { return new Date(ts || Date.now()).toISOString().slice(0, 10); }
   }
 
+  function markActivity() {
+    const day = riyadhDay();
+    state.activity = state.activity || [];
+    if (state.activity.indexOf(day) < 0) state.activity.push(day);
+    state.activity = state.activity.slice(-60);
+  }
+
   function bumpStreak() {
+    markActivity();
     const today = riyadhDay();
     const yest = riyadhDay(Date.now() - 86400000);
     const st2 = state.streak || (state.streak = { day: '', count: 0 });
@@ -399,6 +412,7 @@
         '<a class="qa" href="#/mock"><span class="ico">▤</span><b>اختبار تجريبي</b><span>40 سؤالًا في 40 دقيقة، بقسمين وبتحليل بعد التسليم.</span></a>' +
         '<button class="qa" id="qa-drill"><span class="ico">◎</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
         '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">◍</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
+        '<a class="qa qa-wide" href="#/plan"><span class="ico">▦</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
         '<a class="qa qa-wide" href="#/mistakes"><span class="ico">↺</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
       '</div>' +
 
@@ -514,7 +528,7 @@
         '<ul class="small" style="margin-top:8px;color:#33473f">' +
           '<li>' + full.sections.length + ' أقسام بالترتيب، كل قسم ' + full.sections[0].minutes + ' دقيقة، ولا رجوع إلى قسم سابق.</li>' +
           '<li>لا يمكن الرجوع إلى سؤال سابق، ولا تغيير إجابة بعد الانتقال.</li>' +
-          '<li>ينتقل تلقائيًا إلى القسم التالي عند انتهاء وقته، ويُسلَّم الاختبار عند نهاية القسم الأخير.</li>' +
+          '<li>ينتقل تلقائيا إلى القسم التالي عند انتهاء وقته، ويتم تسليم الاختبار عند نهاية القسم الأخير.</li>' +
           '<li>بعد التسليم تظهر الدرجة وتحليل لكل مهارة فرعية، ثم تدريب موجّه على أضعف المهارات.</li>' +
         '</ul>' +
         '<div class="tiny muted" style="margin-top:8px">الأسئلة من تأليفنا بأسلوب اختبار القدرات، والدرجة تقديرية على مقياس 100 وليست درجة قياس الرسمية.</div>' +
@@ -680,7 +694,7 @@
       '<div class="progress-line"><i style="width:' + ((posInSec - 1) / secItems.length * 100) + '%"></i></div>' +
       '<div class="q-card">' +
         '<div class="q-meta"><span class="chip grey">سؤال ' + posInSec + ' من ' + secItems.length + '</span>' +
-        '<span class="chip grey">أُجيب ' + answered + ' من ' + a.total + '</span></div>' +
+        '<span class="chip grey">تمت الإجابة عن ' + answered + ' من ' + a.total + '</span></div>' +
         extra +
         '<div class="q-text">' + esc(q.q) + '</div>' +
         '<div class="opts" id="opts">' + optsHtml + '</div>' +
