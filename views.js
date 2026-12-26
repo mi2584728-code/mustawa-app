@@ -728,7 +728,18 @@
     return location.origin + location.pathname + '#/report/' + payload;
   }
 
+  function ensureReportView() {
+    if (document.getElementById('view-report')) return;
+    const sec = document.createElement('section');
+    sec.className = 'view';
+    sec.id = 'view-report';
+    sec.innerHTML = '<div id="report-body"></div>';
+    const main = document.querySelector('main');
+    if (main) main.appendChild(sec);
+  }
+
   function renderReport(arg) {
+    ensureReportView();
     let data = null;
     try { data = JSON.parse(b64decode(arg || '')); } catch (e) { data = null; }
     if (!data) {
@@ -838,6 +849,8 @@
   A.renderMistakes = renderMistakes;
   A.renderPlan = renderPlan;
   A.renderReport = renderReport;
+  ensureReportView();
+  if (A.registerModule) A.registerModule({ id: 'report', render: renderReport });
   A.reportLink = reportLink;
   A.buildClassReport = buildClassReport;
   A.jitsiUrl = jitsiUrl;
