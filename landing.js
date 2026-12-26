@@ -25,7 +25,7 @@
         '<div class="land-hero">' +
           '<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>' +
           '<div class="land-badge reveal">نسخة تجريبية · اختبار القدرات العام</div>' +
-          '<h1 class="reveal d1">جاهزيتك للقدرات<br><em>تُقاس مهارةً مهارة</em></h1>' +
+          '<h1 class="reveal d1">جاهزيتك للقدرات<br><em>تقاس مهارة مهارة</em></h1>' +
           '<p class="land-lead reveal d2">اختبار تجريبي موقوت، تحليل لكل مهارة فرعية، وتدريب موجّه على أضعف نقطة — مع لوحة للمعلم وحصص مباشرة.</p>' +
           '<div class="land-cta reveal d3">' +
             '<a class="btn lg" href="#/enter">ابدأ الآن</a>' +
