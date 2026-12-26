@@ -17,6 +17,14 @@
     return a;
   };
 
+  /* روابط المشاركة يجب أن تشير دائمًا إلى الموقع المنشور، لا إلى خادم تطوير محلي. */
+  const CANONICAL_SITE = 'https://mi2584728-code.github.io/mustawa-app/';
+  function siteBase() {
+    const h = location.hostname;
+    const dev = !h || h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || location.protocol === 'file:';
+    return dev ? CANONICAL_SITE : location.origin + location.pathname;
+  }
+
   const barClass = (v) => (v < 60 ? ' bad' : (v < 75 ? ' warn' : ''));
 
   /* ================= شاشة النتيجة ================= */
@@ -730,7 +738,7 @@
 
   function reportLink() {
     const payload = b64encode(JSON.stringify(buildClassReport()));
-    return location.origin + location.pathname + '#/report/' + payload;
+    return siteBase() + '#/report/' + payload;
   }
 
   function ensureReportView() {
@@ -847,7 +855,7 @@
         const i = Number(b.getAttribute('data-class-report'));
         const c = classes[i];
         const payload = b64encode(JSON.stringify(buildClassReport(c.students)));
-        const url = location.origin + location.pathname + '#/report/' + payload;
+        const url = siteBase() + '#/report/' + payload;
         const out = $('#class-report-out');
         out.innerHTML = '<div class="link-box"><input id="cls-url" type="text" readonly value="' + esc(url) + '"></div>' +
           '<div class="row" style="margin-top:8px"><button class="btn sm soft" id="copy-cls">نسخ رابط التقرير</button>' +
@@ -887,7 +895,7 @@
   }
 
   function dailyLink() {
-    return location.origin + location.pathname + '#/daily-question';
+    return siteBase() + '#/daily-question';
   }
 
   function telegramText(q) {
@@ -902,6 +910,9 @@
 
   function renderDaily() {
     ensureView('daily-question', 'daily-body');
+  ensureView('upload-question', 'up-body');
+  A.renderUpload = renderUpload;
+  if (A.registerModule) A.registerModule({ id: 'upload-question', render: renderUpload });
     const cfg = dailySettings();
     const q = dailyQuestion(0);
     const today = isoDay(new Date());
@@ -971,6 +982,133 @@
     if (cp) cp.onclick = (e) => copyText(telegramText(dailyQuestion(0)), e.currentTarget);
     const sh = $('#tg-share');
     if (sh) sh.onclick = (e) => copyText(dailyLink(), e.currentTarget);
+  }
+
+  /* ================= سؤال من صورة أو PDF ================= */
+  const UP_SKILLS = SKILL_ORDER;
+
+  function uploadState() {
+    const s = st();
+    s.upload = s.upload || { items: [], draft: null };
+    if (!s.upload.items) s.upload.items = [];
+    return s.upload;
+  }
+
+  function uploadError(msg) {
+    const el = $('#up-error');
+    if (el) { el.textContent = msg || ''; el.style.display = msg ? 'block' : 'none'; }
+  }
+
+  function renderUpload() {
+    ensureView('upload-question', 'up-body');
+    const us = uploadState();
+    const items = us.items;
+    const sel = $('#up-skill');
+    const keepSkill = sel ? sel.value : UP_SKILLS[0];
+
+    $('#up-body').innerHTML = '' +
+      '<div class="row" style="margin-bottom:10px"><span class="chip gold">سؤال من صورة</span><span style="flex:1"></span>' +
+        '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
+      '<h1 style="font-size:20px">حوّل صورة سؤال إلى تدريب</h1>' +
+      '<p class="small muted" style="margin-top:4px">صوّر سؤالًا من ملزمة أو ارفع PDF، أكّد النص، وأضفه إلى بنكك مع شرح عربي — ثم تدرّب عليه.</p>' +
+      '<div class="card" style="margin-top:12px"><div class="card-head"><h2>١. الملف</h2></div>' +
+        '<input id="up-file" type="file" accept="image/*,application/pdf" style="font-size:13px">' +
+        '<div id="up-preview" class="tiny muted" style="margin-top:8px">لم يُختر ملف بعد.</div>' +
+        '<div class="notice" style="margin-top:10px">في النسخة التجريبية لا يوجد محرّك قراءة نص (OCR) على الخادم، لذلك تُعرض الصورة للمراجعة ويُلصق النص أو يُكتب في الخطوة التالية. النسخة الكاملة تقرأ النص من الصورة تلقائيًا ثم تعرضه للتأكيد بنفس هذه الشاشة.</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>٢. نص السؤال والخيارات</h2></div>' +
+        '<div id="up-error" class="notice" style="display:none;border-color:#f0bdb8;background:#fdeceb"></div>' +
+        '<label class="small muted">نص السؤال</label>' +
+        '<textarea id="up-text" rows="3" placeholder="اكتب أو الصق نص السؤال" style="width:100%;margin:4px 0 10px;font-size:14px;line-height:1.8"></textarea>' +
+        '<div class="grid" style="gap:8px">' + [0, 1, 2, 3].map((i) =>
+          '<div class="row" style="gap:8px;align-items:center"><input type="radio" name="up-correct" value="' + i + '"' + (i === 0 ? ' checked' : '') + ' style="flex:0 0 auto">' +
+          '<span class="chip grey" style="flex:0 0 auto">' + LETTERS[i] + '</span>' +
+          '<input class="up-opt" data-i="' + i + '" type="text" placeholder="الخيار ' + LETTERS[i] + '" style="flex:1;min-width:0"></div>').join('') + '</div>' +
+        '<div class="tiny muted" style="margin-top:6px">اختر دائرة الخيار الصحيح.</div>' +
+        '<div class="row" style="gap:10px;margin-top:10px"><div class="grow"><label class="small muted">المهارة</label>' +
+          '<select id="up-skill" style="width:100%;margin-top:4px">' + UP_SKILLS.map((k) => '<option value="' + esc(k) + '"' + (k === keepSkill ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></div></div>' +
+        '<label class="small muted" style="display:block;margin-top:10px">الشرح</label>' +
+        '<textarea id="up-exp" rows="3" placeholder="لماذا هذه الإجابة صحيحة ولماذا الأخطاء خاطئة" style="width:100%;margin:4px 0 0;font-size:14px;line-height:1.8"></textarea>' +
+        '<div class="row" style="margin-top:10px"><button class="btn" id="up-add">أضف السؤال إلى بنكي</button></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>أسئلتي المضافة</h2><span class="spacer"></span><span class="chip">' + items.length + '</span></div>' +
+        (items.length ? items.map((it, i) =>
+          '<div class="weak-item"><div class="top"><span class="chip grey">' + esc(it.skill) + '</span><b style="font-size:13.5px">' + esc(it.text.length > 90 ? it.text.slice(0, 90) + '…' : it.text) + '</b></div>' +
+          '<div class="row" style="gap:6px"><button class="btn sm soft" data-up-try="' + i + '">اختبرني</button><button class="btn sm ghost" data-up-del="' + i + '">حذف</button></div>' +
+          '<div id="up-try-' + i + '"></div></div>').join('')
+          : '<div class="tiny muted">لا أسئلة بعد. أضف أول سؤال من صورة.</div>') +
+        (items.length ? '<div class="row" style="margin-top:10px"><button class="btn sm soft" id="up-drill-all">تدرّب على كل أسئلتي (' + items.length + ')</button></div>' : '') +
+      '</div>';
+
+    const file = $('#up-file');
+    if (file) file.onchange = () => {
+      const f = file.files && file.files[0];
+      const prev = $('#up-preview');
+      if (!f) { prev.textContent = 'لم يُختر ملف بعد.'; return; }
+      const kb = Math.max(1, Math.round(f.size / 1024));
+      if (/^image\//.test(f.type)) {
+        const url = URL.createObjectURL(f);
+        prev.innerHTML = '<img alt="" src="' + url + '" style="max-width:100%;border-radius:10px;border:1px solid var(--line)">' +
+          '<div style="margin-top:6px">' + esc(f.name) + ' · ' + kb + ' كيلوبايت</div>';
+      } else {
+        prev.innerHTML = '<div><b>' + esc(f.name) + '</b> · ' + kb + ' كيلوبايت · PDF</div>' +
+          '<div style="margin-top:4px">افتح الملف في نافذة أخرى وانسخ نص السؤال في الخطوة التالية.</div>';
+      }
+    };
+
+    const add = $('#up-add');
+    if (add) add.onclick = () => {
+      const text = ($('#up-text').value || '').trim();
+      const opts = Array.from(document.querySelectorAll('.up-opt')).map((i) => (i.value || '').trim());
+      const exp = ($('#up-exp').value || '').trim();
+      const skill = $('#up-skill').value;
+      const radio = document.querySelector('input[name="up-correct"]:checked');
+      const a = radio ? Number(radio.value) : 0;
+      if (text.length < 8) return uploadError('اكتب نص السؤال أولًا.');
+      if (opts.some((o) => !o)) return uploadError('املأ الخيارات الأربعة.');
+      if (exp.length < 10) return uploadError('اكتب شرحًا قصيرًا على الأقل — كل سؤال في المنصة له شرح.');
+      uploadError('');
+      us.items.unshift({ id: 'u-' + Date.now(), text: text, opts: opts, a: a, skill: skill, exp: exp, at: Date.now() });
+      A.persist();
+      renderUpload();
+    };
+
+    $('#up-body').querySelectorAll('[data-up-del]').forEach((b) => {
+      b.onclick = () => { us.items.splice(Number(b.getAttribute('data-up-del')), 1); A.persist(); renderUpload(); };
+    });
+    $('#up-body').querySelectorAll('[data-up-try]').forEach((b) => {
+      b.onclick = () => showUploadQuestion(Number(b.getAttribute('data-up-try')), $('#up-try-' + b.getAttribute('data-up-try')));
+    });
+    const all = $('#up-drill-all');
+    if (all) all.onclick = () => {
+      us.drillIdx = 0;
+      showUploadQuestion(0, $('#up-try-0'));
+      const el = $('#up-try-0');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+  }
+
+  function showUploadQuestion(idx, host) {
+    const us = uploadState();
+    const it = us.items[idx];
+    if (!it || !host) return;
+    let picked = null;
+    host.innerHTML = '<div class="q-text" style="font-size:14.5px;margin-top:10px">' + esc(it.text) + '</div>' +
+      '<div class="opts" id="up-opts-' + idx + '">' + it.opts.map((o, i) =>
+        '<button class="opt" data-pick="' + i + '"><span class="k">' + LETTERS[i] + '</span><span>' + esc(o) + '</span></button>').join('') + '</div>' +
+      '<div id="up-res-' + idx + '"></div>';
+    host.querySelectorAll('[data-pick]').forEach((b) => {
+      b.onclick = () => {
+        picked = Number(b.getAttribute('data-pick'));
+        host.querySelectorAll('.opt').forEach((o) => {
+          const i = Number(o.getAttribute('data-pick'));
+          o.disabled = true;
+          if (i === it.a) o.classList.add('correct');
+          else if (i === picked) o.classList.add('wrong');
+        });
+        $('#up-res-' + idx).innerHTML = '<div class="explain"><b>' + (picked === it.a ? 'إجابة صحيحة ✓' : 'الإجابة الصحيحة: ' + LETTERS[it.a]) + '</b><div>' + esc(it.exp) + '</div></div>';
+      };
+    });
   }
 
   /* ================= الاشتراك ================= */
@@ -1058,6 +1196,9 @@
   ensureView('school');
   if (A.registerModule) A.registerModule({ id: 'school', render: renderSchool });
   ensureView('daily-question', 'daily-body');
+  ensureView('upload-question', 'up-body');
+  A.renderUpload = renderUpload;
+  if (A.registerModule) A.registerModule({ id: 'upload-question', render: renderUpload });
   A.renderDaily = renderDaily;
   if (A.registerModule) A.registerModule({ id: 'daily-question', render: renderDaily });
   A.dailyQuestion = dailyQuestion;
