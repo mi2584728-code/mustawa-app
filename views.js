@@ -1157,7 +1157,7 @@
     const invites = r.invites;
     const joined = invites.filter((i) => i.status === 'joined').length;
     const progress = Math.min(100, Math.round(joined / 3 * 100));
-    const top = cohort().slice().sort((a, b) => b.points - a.points).slice(0, 4).map((c, i) => ({ name: c.name, code: 'MST-' + (1000 + c.points).toString().slice(-4), n: Math.max(1, Math.round(c.points / 90)) }));
+    const top = cohort().slice().sort((a, b) => ((b.attempts||0)*7+(b.readiness||0)) - ((a.attempts||0)*7+(a.readiness||0))).slice(0, 4).map((c, i) => ({ name: c.name, code: 'MST-' + String(1000 + (c.attempts || 0) * 7 + (c.readiness || 0)).slice(-4), n: Math.max(1, Math.round(((c.attempts || 0) * 7 + (c.readiness || 0)) / 12)) }));
 
     $('#ref-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">أكواد الدعوة</span><span style="flex:1"></span>' +
