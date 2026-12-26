@@ -43,7 +43,7 @@
 
     const html = '' +
       '<div class="card score-hero">' +
-        '<div class="chip gold">' + (a.kind === 'quick' ? 'اختبار سريع' : 'اختبار كامل') + ' · ' + (a.reason === 'time' ? 'سُلّم تلقائيًا بانتهاء الوقت' : 'سُلّم يدويًا') + '</div>' +
+        '<div class="chip gold">' + (a.kind === 'quick' ? 'اختبار سريع' : 'اختبار كامل') + ' · ' + (a.reason === 'time' ? 'تم التسليم تلقائيًا بانتهاء الوقت' : 'تم التسليم يدويًا') + '</div>' +
         '<div class="big" style="margin-top:10px">' + a.score + '<small> / 100</small></div>' +
         '<div class="cap">درجة تقديرية على مقياس 100 — ليست درجة قياس الرسمية</div>' +
         '<div class="pill-row">' +
@@ -626,6 +626,62 @@
     };
   }
 
+  /* ================= الخطة اليومية التكيفية ================= */
+  function renderPlan() {
+    const stt = st();
+    const today = A.riyadhDay();
+    const exam = stt.examDate || '';
+    let daysLeft = null;
+    if (exam) {
+      daysLeft = Math.round((new Date(exam + 'T12:00:00Z') - new Date(today + 'T12:00:00Z')) / 86400000);
+      if (daysLeft < 0) daysLeft = 0;
+    }
+    const stats = skillStats(stt.attempts || []);
+    const ranked = SKILL_ORDER.map((s) => ({ s: s, v: stats[s] })).filter((x) => x.v != null).sort((a, b) => a.v - b.v);
+    const focus = (ranked.length ? ranked : SKILL_ORDER.map((s) => ({ s: s, v: null }))).slice(0, 3);
+    const yesterday = A.riyadhDay(Date.now() - 86400000);
+    const missed = (stt.activity || []).length > 0 && (stt.activity || []).indexOf(yesterday) < 0;
+    const base = daysLeft && daysLeft < 14 ? 30 : 20;
+    const target = base + (missed ? 5 : 0);
+    const per = Math.ceil(target / focus.length);
+
+    const week = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = A.riyadhDay(Date.now() - i * 86400000);
+      const done = (stt.activity || []).indexOf(d) >= 0;
+      week.push('<span class="day-chip' + (done ? ' on' : '') + '">' + (i === 0 ? 'اليوم' : (i === 1 ? 'أمس' : 'ق-' + i)) + '</span>');
+    }
+
+    $('#plan-body').innerHTML = '' +
+      '<h1 style="font-size:20px">خطتي اليومية</h1>' +
+      '<p class="small muted" style="margin-top:4px">خطة تُبنى على أضعف مهاراتك وموعد اختبارك، وتُعاد صياغتها إذا فاتك يوم.</p>' +
+      '<div class="card" style="margin-top:12px">' +
+        '<label class="field"><span>موعد اختبار القدرات</span><input id="exam-date" type="date" value="' + esc(exam) + '"></label>' +
+        (daysLeft != null
+          ? '<div class="row"><span class="chip gold">باقٍ ' + daysLeft + ' يومًا</span><span class="chip">هدف اليوم ' + target + ' سؤالًا</span></div>'
+          : '<div class="small muted">حدد الموعد لتصبح الخطة أدق.</div>') +
+      '</div>' +
+      (missed ? '<div class="notice" style="margin-top:12px">فاتك أمس. أعدنا توزيع الخطة: أضفنا ' + (target - base) + ' أسئلة على خطة اليوم لتغطية ما فات.</div>' : '') +
+      '<div class="card"><div class="card-head"><h2>تركيز اليوم</h2><span class="spacer"></span><span class="chip">' + (ranked.length ? 'من نتائجك' : 'بداية متوازنة') + '</span></div>' +
+        focus.map((f) => '<div class="skill-row"><span class="name">' + f.s + '<div class="tiny muted">' + (f.v == null ? 'لم تُقس بعد' : f.v + '٪') + '</div></span>' +
+          '<span class="chip grey">' + per + ' سؤالًا</span></div>').join('') +
+        '<button class="btn block" id="start-plan" style="margin-top:12px">ابدأ خطة اليوم (' + (per * focus.length) + ' سؤالًا)</button>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>التزامك هذا الأسبوع</h2></div><div class="row" style="gap:6px">' + week.join('') + '</div>' +
+        '<div class="tiny muted" style="margin-top:8px">اختبار أو تدريب واحد في اليوم يحفظ السلسلة: ' + ((stt.streak && stt.streak.count) || 0) + ' يوم متتابع.</div>' +
+      '</div>';
+
+    const dateInput = $('#exam-date');
+    if (dateInput) dateInput.onchange = () => { stt.examDate = dateInput.value; A.persist(); renderPlan(); };
+    $('#start-plan').onclick = () => {
+      const pool = [];
+      focus.forEach((f) => {
+        shuffle(bank().filter((q) => q.skill === f.s)).slice(0, per).forEach((q) => pool.push(q));
+      });
+      if (pool.length) startDrill('خطة اليوم', pool, 'خطة اليوم');
+    };
+  }
+
   /* ================= الاشتراك ================= */
   function renderPricing() {
     const plans = [
@@ -703,5 +759,6 @@
   A.renderRoom = renderRoom;
   A.renderPricing = renderPricing;
   A.renderMistakes = renderMistakes;
+  A.renderPlan = renderPlan;
   A.jitsiUrl = jitsiUrl;
 })();
