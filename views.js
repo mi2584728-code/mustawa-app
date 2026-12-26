@@ -911,6 +911,9 @@
   function renderDaily() {
     ensureView('daily-question', 'daily-body');
   ensureView('upload-question', 'up-body');
+  ensureView('referral', 'ref-body');
+  A.renderReferral = renderReferral;
+  if (A.registerModule) A.registerModule({ id: 'referral', render: renderReferral });
   A.renderUpload = renderUpload;
   if (A.registerModule) A.registerModule({ id: 'upload-question', render: renderUpload });
     const cfg = dailySettings();
@@ -1001,6 +1004,9 @@
 
   function renderUpload() {
     ensureView('upload-question', 'up-body');
+  ensureView('referral', 'ref-body');
+  A.renderReferral = renderReferral;
+  if (A.registerModule) A.registerModule({ id: 'referral', render: renderReferral });
     const us = uploadState();
     const items = us.items;
     const sel = $('#up-skill');
@@ -1012,8 +1018,10 @@
       '<h1 style="font-size:20px">حوّل صورة سؤال إلى تدريب</h1>' +
       '<p class="small muted" style="margin-top:4px">صوّر سؤالًا من ملزمة أو ارفع PDF، أكّد النص، وأضفه إلى بنكك مع شرح عربي — ثم تدرّب عليه.</p>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>١. الملف</h2></div>' +
-        '<input id="up-file" type="file" accept="image/*,application/pdf" style="font-size:13px">' +
-        '<div id="up-preview" class="tiny muted" style="margin-top:8px">لم يُختر ملف بعد.</div>' +
+        '<input id="up-file" type="file" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">' +
+        '<label for="up-file" class="btn sm soft" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer"><span>⇧</span><span>اختر صورة أو ملف PDF</span></label>' +
+        '<div id="up-file-name" class="small muted" style="margin-top:8px">لم يُختر ملف بعد.</div>' +
+        '<div id="up-preview" style="margin-top:8px"></div>' +
         '<div class="notice" style="margin-top:10px">في النسخة التجريبية لا يوجد محرّك قراءة نص (OCR) على الخادم، لذلك تُعرض الصورة للمراجعة ويُلصق النص أو يُكتب في الخطوة التالية. النسخة الكاملة تقرأ النص من الصورة تلقائيًا ثم تعرضه للتأكيد بنفس هذه الشاشة.</div>' +
       '</div>' +
       '<div class="card"><div class="card-head"><h2>٢. نص السؤال والخيارات</h2></div>' +
@@ -1044,15 +1052,16 @@
     if (file) file.onchange = () => {
       const f = file.files && file.files[0];
       const prev = $('#up-preview');
-      if (!f) { prev.textContent = 'لم يُختر ملف بعد.'; return; }
+      const nameEl = $('#up-file-name');
+      if (!f) { if (nameEl) nameEl.textContent = 'لم يُختر ملف بعد.'; if (prev) prev.innerHTML = ''; return; }
       const kb = Math.max(1, Math.round(f.size / 1024));
-      if (/^image\//.test(f.type)) {
+      const isImg = /^image\//.test(f.type);
+      if (nameEl) nameEl.innerHTML = 'الملف المختار: <b>' + esc(f.name) + '</b> · ' + kb + ' كيلوبايت' + (isImg ? '' : ' · PDF');
+      if (isImg) {
         const url = URL.createObjectURL(f);
-        prev.innerHTML = '<img alt="" src="' + url + '" style="max-width:100%;border-radius:10px;border:1px solid var(--line)">' +
-          '<div style="margin-top:6px">' + esc(f.name) + ' · ' + kb + ' كيلوبايت</div>';
+        prev.innerHTML = '<img alt="صورة السؤال" src="' + url + '" style="max-width:100%;border-radius:10px;border:1px solid var(--line)">';
       } else {
-        prev.innerHTML = '<div><b>' + esc(f.name) + '</b> · ' + kb + ' كيلوبايت · PDF</div>' +
-          '<div style="margin-top:4px">افتح الملف في نافذة أخرى وانسخ نص السؤال في الخطوة التالية.</div>';
+        prev.innerHTML = '<div class="notice">افتح ملف PDF في نافذة أخرى، وانسخ نص السؤال في الخطوة التالية.</div>';
       }
     };
 
@@ -1111,6 +1120,92 @@
     });
   }
 
+  /* ================= أكواد الدعوة ================= */
+  const REF_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  function refState() {
+    const s = st();
+    s.referral = s.referral || { code: '', invites: [], incoming: '', joined: false };
+    if (!s.referral.invites) s.referral.invites = [];
+    return s.referral;
+  }
+
+  /* الأكواد لاتينية دائمًا حتى تعمل في أي رابط أو رسالة دون ترميز. */
+  function makeCode() {
+    let tail = '';
+    for (let i = 0; i < 4; i++) tail += REF_ALPHA[Math.floor(Math.random() * REF_ALPHA.length)];
+    return 'MST-' + tail;
+  }
+
+  function refCode() {
+    const r = refState();
+    if (!r.code) { r.code = makeCode(); A.persist(); }
+    return r.code;
+  }
+
+  function refLink(code) {
+    return siteBase() + '#/referral/' + encodeURIComponent(code || refCode());
+  }
+
+  const REF_REWARD = { friend: 'خصم 25٪ لصديقك على أول شهر', you: 'شهر مجاني لك عند اشتراك كل صديق', cap: '3 أصدقاء = فصل دراسي كامل مجانًا' };
+
+  function renderReferral(arg) {
+    ensureView('referral', 'ref-body');
+    const r = refState();
+    const code = refCode();
+    if (arg && arg !== code && !r.incoming) { r.incoming = decodeURIComponent(arg); A.persist(); }
+    const invites = r.invites;
+    const joined = invites.filter((i) => i.status === 'joined').length;
+    const progress = Math.min(100, Math.round(joined / 3 * 100));
+    const top = cohort().slice().sort((a, b) => b.points - a.points).slice(0, 4).map((c, i) => ({ name: c.name, code: 'MST-' + (1000 + c.points).toString().slice(-4), n: Math.max(1, Math.round(c.points / 90)) }));
+
+    $('#ref-body').innerHTML = '' +
+      '<div class="row" style="margin-bottom:10px"><span class="chip gold">أكواد الدعوة</span><span style="flex:1"></span>' +
+        '<a class="btn sm ghost" href="#/pricing">الاشتراك</a></div>' +
+      (r.incoming && r.incoming !== code ? '<div class="notice" style="margin-bottom:10px">وصلت عبر دعوة من <b>' + esc(r.incoming) + '</b> — خصم 25٪ على أول شهر لك.</div>' : '') +
+      '<h1 style="font-size:20px">ادعُ صديقًا، واكسب شهرًا</h1>' +
+      '<p class="small muted" style="margin-top:4px">كل صديق يشترك باسم كودك يمنحك شهرًا مجانًا، ويمنحه خصم 25٪ على أول شهر.</p>' +
+      '<div class="card" style="margin-top:12px;text-align:center"><div class="tiny muted">كودك' + (st().student ? ' — ' + esc(st().student) : '') + '</div>' +
+        '<div style="font-size:26px;font-weight:800;letter-spacing:2px;margin:6px 0">' + esc(code) + '</div>' +
+        '<div class="link-box"><input id="ref-url" type="text" readonly value="' + esc(refLink(code)) + '"></div>' +
+        '<div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn sm soft" id="ref-copy">نسخ رابط الدعوة</button>' +
+          '<button class="btn sm ghost" id="ref-share">نسخ رسالة الدعوة</button></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>مكافآتك</h2></div>' +
+        '<div class="skill-row"><span class="name">' + REF_REWARD.you + '</span></div>' +
+        '<div class="skill-row"><span class="name">' + REF_REWARD.friend + '</span></div>' +
+        '<div class="skill-row"><span class="name">' + REF_REWARD.cap + '</span></div>' +
+        '<div class="row" style="margin-top:10px"><span class="bar" style="flex:1"><i style="width:' + progress + '%"></i></span><b style="font-size:12.5px">' + joined + ' / 3</b></div>' +
+        '<div class="tiny muted" style="margin-top:6px">' + (joined >= 3 ? 'وصلت إلى المكافأة الكاملة.' : 'باقٍ ' + (3 - joined) + ' أصدقاء على الفصل المجاني.') + '</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>من دخل بكودك</h2><span class="spacer"></span><span class="chip">' + invites.length + '</span></div>' +
+        (invites.length ? invites.map((iv) => '<div class="student-row"><span class="rank">·</span><span class="who"><b>' + esc(iv.name) + '</b>' +
+          '<div class="tiny muted">' + esc(iv.day) + ' · ' + (iv.status === 'joined' ? 'اشترك — يُحسب لك شهر' : 'سجّل ولم يشترك بعد') + '</div></span></div>').join('')
+          : '<div class="tiny muted">لا أحد بعد. انسخ الرابط وأرسله في مجموعة الصف.</div>') +
+        '<div class="row" style="margin-top:10px"><button class="btn sm ghost" id="ref-demo">أضف إحالة تجريبية</button></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>أكثر الطلاب دعوة</h2><span class="spacer"></span><span class="chip">هذا الشهر</span></div>' +
+        top.map((t, i) => '<div class="student-row"><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span>' +
+          '<span class="who"><b>' + esc(t.name) + '</b><div class="tiny muted">' + esc(t.code) + ' · ' + t.n + ' دعوة</div></span></div>').join('') +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>للمعلم</h2></div>' +
+        '<div class="small muted">كود المعلم يُستخدم في أول حصة: كل طالب يدخل به يُضاف إلى فصلك تلقائيًا، وتظهر إحالاته في لوحة المعلم.</div>' +
+        '<div class="link-box" style="margin-top:8px"><input id="ref-teacher" type="text" readonly value="' + esc(siteBase() + '#/referral/USTADH-' + code.split('-').pop()) + '"></div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm soft" id="ref-teacher-copy">نسخ رابط المعلم</button></div>' +
+      '</div>' +
+      '<div class="notice">النسخة التجريبية تحسب الإحالات على هذا الجهاز فقط. النسخة الكاملة تربط الكود بحساب الطالب على الخادم، فتُحتسب الدعوة عند التسجيل والاشتراك فعلًا.</div>';
+
+    const c1 = $('#ref-copy'); if (c1) c1.onclick = (e) => copyText(refLink(code), e.currentTarget);
+    const c2 = $('#ref-share'); if (c2) c2.onclick = (e) => copyText('جرّب منصة مستوى للقدرات معي — خصم 25٪ على أول شهر بكود ' + code + '\n' + refLink(code), e.currentTarget);
+    const c3 = $('#ref-teacher-copy'); if (c3) c3.onclick = (e) => copyText($('#ref-teacher').value, e.currentTarget);
+    const demo = $('#ref-demo');
+    if (demo) demo.onclick = () => {
+      const names = ['صديق من مجموعة الصف', 'طالب من المدرسة', 'صديق من السناب'];
+      r.invites.unshift({ name: names[r.invites.length % names.length], day: fmtDay(new Date()), status: r.invites.length % 2 === 0 ? 'joined' : 'registered' });
+      A.persist(); renderReferral();
+    };
+  }
+
   /* ================= الاشتراك ================= */
   function renderPricing() {
     const plans = [
@@ -1143,6 +1238,11 @@
           '<span class="pay"><span class="logo">◉</span>STC Pay</span>' +
         '</div>' +
         '<div class="notice" style="margin-top:12px">الدفع غير مُفعّل في هذه النسخة التجريبية، ولن يُخصم أي مبلغ. عند التشغيل تُربط بوابة سعودية (ميسر أو سلة) بحساب المركز، فتُحصَّل الاشتراكات بمدى وApple Pay وSTC Pay.</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><h2>ادعُ صديقًا</h2></div>' +
+        '<div class="small muted">لكل طالب كود دعوة: صديقك يحصل على خصم 25٪ على أول شهر، وأنت على شهر مجاني لكل صديق يشترك، وفصل كامل عند ثلاثة.</div>' +
+        '<div class="row" style="margin-top:10px"><a class="btn sm soft" href="#/referral">كودي ورابط الدعوة</a></div>' +
       '</div>' +
       '<div class="card">' +
         '<div class="card-head"><h2>أسئلة متكررة</h2></div>' +
@@ -1197,6 +1297,9 @@
   if (A.registerModule) A.registerModule({ id: 'school', render: renderSchool });
   ensureView('daily-question', 'daily-body');
   ensureView('upload-question', 'up-body');
+  ensureView('referral', 'ref-body');
+  A.renderReferral = renderReferral;
+  if (A.registerModule) A.registerModule({ id: 'referral', render: renderReferral });
   A.renderUpload = renderUpload;
   if (A.registerModule) A.registerModule({ id: 'upload-question', render: renderUpload });
   A.renderDaily = renderDaily;
