@@ -414,6 +414,7 @@
         '<button class="qa" id="qa-drill"><span class="ico">◎</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
         '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">◍</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
         '<a class="qa qa-wide" href="#/plan"><span class="ico">▦</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
+        '<a class="qa qa-wide" href="#/daily-question"><span class="ico">✆</span><b>سؤال اليوم</b><span>سؤال واحد كل صباح على قناة الصف، مع الشرح هنا مباشرة.</span></a>' +
         '<a class="qa qa-wide" href="#/mistakes"><span class="ico">↺</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
       '</div>' +
 
