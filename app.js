@@ -165,6 +165,7 @@
     room: (arg) => window.QDApp.renderRoom(arg),
     pricing: () => window.QDApp.renderPricing(),
     plan: () => window.QDApp.renderPlan(),
+    report: (arg) => window.QDApp.renderReport(arg),
     mistakes: () => window.QDApp.renderMistakes()
   };
 
