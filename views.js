@@ -276,6 +276,7 @@
         '<div class="row"><div class="grow"><h1 style="font-size:19px">لوحة المعلم</h1>' +
         '<div class="small muted">أ. عبدالرحمن الزهراني · القدرات</div></div>' +
         '<span class="badge-demo">بيانات تجريبية</span></div>' +
+        '<div class="row" style="margin-top:8px"><a class="btn sm soft" href="#/school">لوحة المركز</a><span class="tiny muted">كل الفصول في شاشة واحدة</span></div>' +
       '</div>' +
 
       '<div class="grid kpis" style="margin-top:12px">' +
@@ -708,8 +709,8 @@
     return decodeURIComponent(escape(atob(s + '==='.slice((s.length + 3) % 4))));
   }
 
-  function buildClassReport() {
-    const list = cohort();
+  function buildClassReport(subset) {
+    const list = subset && subset.length ? subset : cohort();
     const skills = classSkills(list);
     const avgReady = list.length ? Math.round(list.reduce((n, c) => n + c.readiness, 0) / list.length) : 0;
     const weakestIdx = SKILL_ORDER.map((s, i) => ({ i: i, v: skills[s] })).filter((x) => x.v != null).sort((a, b) => a.v - b.v)[0];
@@ -768,6 +769,89 @@
       '</div>' +
       '<div class="notice" style="margin-top:12px">هذا التقرير ثابت: يعرض ما كان وقت إنشاء الرابط. لتقرير محدّث يرسل المعلم رابطًا جديدًا.</div>' +
       '<div class="row" style="margin-top:14px"><a class="btn ghost" href="#/">فتح المنصة</a></div>';
+  }
+
+  /* ================= لوحة المركز (المدرسة) ================= */
+  const SCHOOL_CLASSES = ['مجموعة أ — الصباحي', 'مجموعة ب — المسائي', 'مجموعة ج — المكثف'];
+
+  function schoolClasses() {
+    const list = cohort();
+    const out = [];
+    const per = Math.ceil(list.length / SCHOOL_CLASSES.length);
+    SCHOOL_CLASSES.forEach((name, i) => {
+      const slice = list.slice(i * per, (i + 1) * per);
+      if (!slice.length) return;
+      const skills = classSkills(slice);
+      const avg = Math.round(slice.reduce((n, c) => n + c.readiness, 0) / slice.length);
+      const weakest = Object.keys(skills).filter((k) => skills[k] != null).sort((a, b) => skills[a] - skills[b])[0];
+      out.push({ name: name, students: slice, avg: avg, weakest: weakest, weakestVal: weakest ? skills[weakest] : null, attempts: slice.reduce((n, c) => n + c.attempts, 0) });
+    });
+    return out;
+  }
+
+  function ensureView(id, bodyId) {
+    if (document.getElementById('view-' + id)) return;
+    const sec = document.createElement('section');
+    sec.className = 'view';
+    sec.id = 'view-' + id;
+    sec.innerHTML = '<div id="' + (bodyId || id + '-body') + '"></div>';
+    const main = document.querySelector('main');
+    if (main) main.appendChild(sec);
+  }
+
+  function renderSchool() {
+    ensureView('school');
+    const classes = schoolClasses();
+    const students = classes.reduce((n, c) => n + c.students.length, 0);
+    const avg = classes.length ? Math.round(classes.reduce((n, c) => n + c.avg * c.students.length, 0) / students) : 0;
+    const licence = Math.max(students, 30) * 249;
+    const allSkills = classSkills(cohort());
+    const ranked = SKILL_ORDER.filter((k) => allSkills[k] != null).sort((a, b) => allSkills[a] - allSkills[b]).slice(0, 3);
+
+    $('#school-body').innerHTML = '' +
+      '<div class="row" style="margin-bottom:10px"><span class="chip gold">لوحة المركز</span><span style="flex:1"></span>' +
+        '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
+      '<h1 style="font-size:20px">مركز القدرات — نظرة المركز</h1>' +
+      '<p class="small muted" style="margin-top:4px">كل الفصول في شاشة واحدة: العدد، الجاهزية، وأضعف مهارة في كل فصل.</p>' +
+      '<div class="grid kpis" style="margin-top:12px">' +
+        '<div class="kpi"><div class="label">الفصول</div><div class="value">' + classes.length + '</div></div>' +
+        '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + students + '</div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avg + '<small> / 100</small></div></div>' +
+        '<div class="kpi"><div class="label">الترخيص السنوي</div><div class="value" style="font-size:16px">' + licence.toLocaleString('en-US') + ' <small>ريال</small></div></div>' +
+      '</div>' +
+      '<div class="card" style="margin-top:12px"><div class="card-head"><h2>الفصول</h2><span class="spacer"></span><span class="chip">249 ريال / طالب / سنة</span></div>' +
+        classes.map((c, i) => '<div class="student-row" style="align-items:flex-start">' +
+          '<span class="rank' + (i < 1 ? ' top' : '') + '">' + (i + 1) + '</span>' +
+          '<span class="who"><b>' + esc(c.name) + '</b>' +
+          '<div class="tiny muted">' + c.students.length + ' طالبًا · ' + c.attempts + ' اختبارًا · أضعف مهارة: ' + (c.weakest || '—') + (c.weakestVal != null ? ' · ' + c.weakestVal + '٪' : '') + '</div>' +
+          '<div class="row" style="margin-top:6px;gap:6px"><span class="bar" style="flex:1;min-width:70px"><i style="width:' + c.avg + '%"></i></span><b style="font-size:12.5px">' + c.avg + '</b>' +
+          '<button class="skill-btn" data-class-report="' + i + '">تقرير الفصل</button></div></span>' +
+        '</div>').join('') +
+        '<div id="class-report-out" style="margin-top:10px"></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>أضعف مهارات المركز</h2></div>' +
+        ranked.map((k) => '<div class="skill-row"><span class="name">' + k + '</span><span class="bar' + barClass(allSkills[k]) + '"><i style="width:' + allSkills[k] + '%"></i></span><span class="pct">' + allSkills[k] + '٪</span></div>').join('') +
+        '<div class="notice" style="margin-top:10px">اقتراح للمركز: حصة مباشرة على «' + (ranked[0] || '—') + '» لكل الفصول، ثم تقرير أسبوعي برابط واحد لكل فصل.</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h2>الترخيص</h2></div>' +
+        '<div class="row"><div class="grow"><b>30 طالبًا كحد أدنى × 249 ريالًا = ' + licence.toLocaleString('en-US') + ' ريال سنويًا</b>' +
+        '<div class="small muted">يشمل لوحة المركز، تقارير الفصول، وبنك الأسئلة. العرض التجريبي فيه ' + students + ' طلاب فقط، لذلك يُحسب الترخيص على الحد الأدنى.</div></div></div>' +
+      '</div>';
+
+    $('#school-body').querySelectorAll('[data-class-report]').forEach((b) => {
+      b.onclick = () => {
+        const i = Number(b.getAttribute('data-class-report'));
+        const c = classes[i];
+        const payload = b64encode(JSON.stringify(buildClassReport(c.students)));
+        const url = location.origin + location.pathname + '#/report/' + payload;
+        const out = $('#class-report-out');
+        out.innerHTML = '<div class="link-box"><input id="cls-url" type="text" readonly value="' + esc(url) + '"></div>' +
+          '<div class="row" style="margin-top:8px"><button class="btn sm soft" id="copy-cls">نسخ رابط التقرير</button>' +
+          '<a class="btn sm ghost" href="' + esc(url) + '" target="_blank" rel="noopener">افتح التقرير</a></div>';
+        const cp = $('#copy-cls');
+        if (cp) cp.onclick = (e) => copyText(url, e.currentTarget);
+      };
+    });
   }
 
   /* ================= الاشتراك ================= */
@@ -851,6 +935,9 @@
   A.renderReport = renderReport;
   ensureReportView();
   if (A.registerModule) A.registerModule({ id: 'report', render: renderReport });
+  A.renderSchool = renderSchool;
+  ensureView('school');
+  if (A.registerModule) A.registerModule({ id: 'school', render: renderSchool });
   A.reportLink = reportLink;
   A.buildClassReport = buildClassReport;
   A.jitsiUrl = jitsiUrl;
