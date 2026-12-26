@@ -292,6 +292,13 @@
       '</div>' +
 
       '<div class="card">' +
+        '<div class="card-head"><h2>تقرير الصف برابط واحد</h2><span class="spacer"></span><span class="chip">بلا أسماء</span></div>' +
+        '<div class="small muted">رابط واحد لمدير المركز أو لولي الأمر: عدد الطلاب، متوسط الجاهزية، وأضعف مهارة — دون أسماء أو أرقام.</div>' +
+        '<div class="row" style="margin-top:10px"><button class="btn sm" id="make-report">إنشاء رابط التقرير</button></div>' +
+        '<div id="report-out" style="margin-top:10px"></div>' +
+      '</div>' +
+
+      '<div class="card">' +
         '<div class="card-head"><h2>متوسط الصف حسب المهارة</h2></div>' +
         skillBars +
         (weakest ? '<div class="notice" style="margin-top:10px">أضعف مهارة في الصف الآن: <b>' + weakest + '</b> بمتوسط ' + skills[weakest] + '٪. اقتراح: حصة مباشرة قصيرة عليها ثم تدريب موجّه لكل طالب.</div>' : '') +
@@ -341,6 +348,16 @@
     });
 
     $('#add-q').onclick = openAddQuestion;
+    const mk = $('#make-report');
+    if (mk) mk.onclick = () => {
+      const url = reportLink();
+      const out = $('#report-out');
+      out.innerHTML = '<div class="link-box"><input id="rep-url" type="text" readonly value="' + esc(url) + '"></div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm soft" id="copy-rep">نسخ الرابط</button>' +
+        '<a class="btn sm ghost" href="' + esc(url) + '" target="_blank" rel="noopener">افتح التقرير</a></div>';
+      const cp = $('#copy-rep');
+      if (cp) cp.onclick = (e) => copyText(url, e.currentTarget);
+    };
     $('#schedule-toggle').onclick = () => {
       const f = $('#schedule-form');
       f.style.display = f.style.display === 'none' ? 'block' : 'none';
@@ -682,6 +699,66 @@
     };
   }
 
+  /* ================= تقرير الصف برابط واحد ================= */
+  function b64encode(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  }
+  function b64decode(str) {
+    const s = str.replace(/-/g, '+').replace(/_/g, '/');
+    return decodeURIComponent(escape(atob(s + '==='.slice((s.length + 3) % 4))));
+  }
+
+  function buildClassReport() {
+    const list = cohort();
+    const skills = classSkills(list);
+    const avgReady = list.length ? Math.round(list.reduce((n, c) => n + c.readiness, 0) / list.length) : 0;
+    const weakestIdx = SKILL_ORDER.map((s, i) => ({ i: i, v: skills[s] })).filter((x) => x.v != null).sort((a, b) => a.v - b.v)[0];
+    return {
+      n: list.length,
+      a: list.reduce((n, c) => n + c.attempts, 0),
+      r: avgReady,
+      s: SKILL_ORDER.map((s) => (skills[s] == null ? -1 : skills[s])),
+      w: weakestIdx ? weakestIdx.i : -1,
+      t: Date.now()
+    };
+  }
+
+  function reportLink() {
+    const payload = b64encode(JSON.stringify(buildClassReport()));
+    return location.origin + location.pathname + '#/report/' + payload;
+  }
+
+  function renderReport(arg) {
+    let data = null;
+    try { data = JSON.parse(b64decode(arg || '')); } catch (e) { data = null; }
+    if (!data) {
+      $('#report-body').innerHTML = '<div class="card"><b>الرابط غير صالح.</b><div class="small muted">اطلب من المعلم إرسال رابط التقرير مرة أخرى.</div></div>';
+      return;
+    }
+    const rows = SKILL_ORDER.map((s, i) => ({ s: s, v: data.s && data.s[i] != null ? data.s[i] : -1 })).filter((x) => x.v >= 0).sort((a, b) => a.v - b.v);
+    const weakest = data.w >= 0 ? SKILL_ORDER[data.w] : (rows[0] ? rows[0].s : null);
+    const when = new Date(data.t || Date.now());
+    const stamp = A.fmtDay(when.getTime()) + ' · ' + A.fmtTime(when.getTime());
+
+    $('#report-body').innerHTML = '' +
+      '<div class="row" style="margin-bottom:10px"><span class="chip gold">تقرير مُشارك</span><span style="flex:1"></span><span class="tiny muted">' + esc(stamp) + '</span></div>' +
+      '<h1 style="font-size:20px">تقرير صف القدرات</h1>' +
+      '<p class="small muted" style="margin-top:4px">ملخص أداء الصف كما هو في لحظة إنشاء الرابط. لا يحتوي أسماء الطلاب ولا أرقامهم.</p>' +
+      '<div class="grid kpis" style="margin-top:12px">' +
+        '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + (data.n || 0) + '</div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + (data.r || 0) + '<small> / 100</small></div></div>' +
+        '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + (data.a || 0) + '</div></div>' +
+        '<div class="kpi"><div class="label">أضعف مهارة</div><div class="value" style="font-size:15px">' + esc(weakest || '—') + '</div></div>' +
+      '</div>' +
+      '<div class="card" style="margin-top:12px"><div class="card-head"><h2>متوسط الصف حسب المهارة</h2></div>' +
+        rows.map((r) => '<div class="skill-row"><span class="name">' + r.s + '</span>' +
+          '<span class="bar' + barClass(r.v) + '"><i style="width:' + r.v + '%"></i></span>' +
+          '<span class="pct">' + r.v + '٪</span></div>').join('') +
+      '</div>' +
+      '<div class="notice" style="margin-top:12px">هذا التقرير ثابت: يعرض ما كان وقت إنشاء الرابط. لتقرير محدّث يرسل المعلم رابطًا جديدًا.</div>' +
+      '<div class="row" style="margin-top:14px"><a class="btn ghost" href="#/">فتح المنصة</a></div>';
+  }
+
   /* ================= الاشتراك ================= */
   function renderPricing() {
     const plans = [
@@ -760,5 +837,8 @@
   A.renderPricing = renderPricing;
   A.renderMistakes = renderMistakes;
   A.renderPlan = renderPlan;
+  A.renderReport = renderReport;
+  A.reportLink = reportLink;
+  A.buildClassReport = buildClassReport;
   A.jitsiUrl = jitsiUrl;
 })();
