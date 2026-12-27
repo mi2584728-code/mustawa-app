@@ -401,7 +401,8 @@
       '<button type="button" class="demo-acc" data-email="' + c.key + '" data-pass="' + accounts[c.key].password + '">' +
         '<span class="demo-role">' + c.label + '</span>' +
         '<span class="demo-row"><b dir="ltr">' + c.key + '</b></span>' +
-        '<span class="demo-row"><span class="demo-pass" dir="ltr">' + accounts[c.key].password + '</span><span class="tiny muted">اضغط للتعبئة</span></span>' +
+        '<span class="demo-row"><span class="demo-pass" dir="ltr">' + accounts[c.key].password + '</span></span>' +
+        '<span class="demo-hint">اضغط للتعبئة</span>' +
       '</button>').join('');
 
     $('#enter-body').innerHTML = '' +
