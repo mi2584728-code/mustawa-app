@@ -394,36 +394,44 @@
     const liveText = liveS ? 'حصة جارية الآن — انضم بالرابط مباشرة.'
       : (readyNow.length ? 'موعد الحصة حان — المعلم لم يبدأها بعد.' : (nextUp ? 'الحصة القادمة ' + fmtDay(nextUp.start) + ' ' + fmtTime(nextUp.start) + '.' : 'لا حصص مجدولة الآن.'));
 
+    const ic = (n, cls) => (window.QDApp && window.QDApp.icon ? window.QDApp.icon(n, cls) : '');
+    const firstRun = attempts.length === 0;
+
     let html = '' +
-      '<div class="hero">' +
+      '<div class="hero section-dark">' +
         '<h1>أهلًا' + (state.student ? '، ' + esc(state.student) : '') + '</h1>' +
-        '<p>جاهزيتك لاختبار القدرات، محسوبة من محاولاتك ومهاراتك الفرعية.</p>' +
-        '<div class="hero-row">' +
-          ring(readiness) +
-          '<div class="hero-stats">' +
-            '<div class="hero-stat"><b>' + attempts.length + '</b><span>محاولة محفوظة</span></div>' +
-            '<div class="hero-stat"><b>' + (last ? last.score : '—') + '</b><span>آخر نتيجة</span></div>' +
-            '<div class="hero-stat"><b>' + (ranked.length ? (SHORT[ranked[ranked.length - 1].s] || ranked[ranked.length - 1].s) : '—') + '</b><span>أقوى مهارة</span></div>' +
-            '<div class="hero-stat"><b>' + (ranked.length ? (SHORT[ranked[0].s] || ranked[0].s) : '—') + '</b><span>أضعف مهارة</span></div>' +
-          '</div>' +
-        '</div>' +
+        (firstRun
+          ? '<p>لم تبدأ بعد. أول اختبار قصير — 12 سؤالًا في 12 دقيقة — يعطيك درجة تقديرية وخطة على أضعف مهاراتك.</p>' +
+            '<div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap">' +
+              '<button class="btn gold" id="hero-quick">' + ic('test') + ' ابدأ أول اختبار</button>' +
+              '<button class="btn ghost" id="hero-drill">' + ic('drill') + ' اختر مهارة</button>' +
+            '</div>'
+          : '<p>جاهزيتك محسوبة من محاولاتك ومهاراتك الفرعية.</p>' +
+            '<div class="hero-row">' +
+              ring(readiness) +
+              '<div class="hero-stats">' +
+                '<div class="hero-stat"><b>' + attempts.length + '</b><span>محاولة</span></div>' +
+                '<div class="hero-stat"><b>' + (last ? last.score : '—') + '</b><span>آخر نتيجة</span></div>' +
+                '<div class="hero-stat"><b>' + (ranked.length ? (SHORT[ranked[0].s] || ranked[0].s) : '—') + '</b><span>أضعف مهارة</span></div>' +
+              '</div>' +
+            '</div>') +
       '</div>' +
 
       '<div class="quick-actions">' +
-        '<a class="qa" href="#/mock"><span class="ico">▤</span><b>اختبار تجريبي</b><span>40 سؤالًا في 40 دقيقة، بقسمين وبتحليل بعد التسليم.</span></a>' +
-        '<button class="qa" id="qa-drill"><span class="ico">◎</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
-        '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">◍</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
-        '<a class="qa qa-wide" href="#/plan"><span class="ico">▦</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
-        '<a class="qa qa-wide" href="#/daily-question"><span class="ico">✆</span><b>سؤال اليوم</b><span>سؤال واحد كل صباح على قناة الصف، مع الشرح هنا مباشرة.</span></a>' +
-        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">↺</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
+        '<a class="qa" href="#/mock"><span class="ico">' + ic('test') + '</span><b>اختبار تجريبي</b><span>40 سؤالًا في 40 دقيقة، بقسمين وبتحليل بعد التسليم.</span></a>' +
+        '<button class="qa" id="qa-drill"><span class="ico">' + ic('drill') + '</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
+        '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">' + ic('live') + '</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
+        '<a class="qa qa-wide" href="#/plan"><span class="ico">' + ic('plan') + '</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
+        '<a class="qa qa-wide" href="#/daily-question"><span class="ico">' + ic('daily') + '</span><b>سؤال اليوم</b><span>سؤال واحد كل صباح على قناة الصف، مع الشرح هنا مباشرة.</span></a>' +
+        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('mistakes') + '</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
       '</div>' +
 
       '<div class="grid two" style="margin-top:12px">' +
         '<div class="card" style="margin:0"><div class="tiny muted">سلسلة الأيام</div>' +
-          '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:24px">' + ((state.streak && state.streak.count) || 0) + '</b><span class="small muted">يوم متتابع</span></div>' +
+          '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:var(--fs-title)">' + ((state.streak && state.streak.count) || 0) + '</b><span class="small muted">يوم متتابع</span></div>' +
           '<div class="tiny muted" style="margin-top:2px">اختبار أو تدريب اليوم يحفظ السلسلة.</div></div>' +
         '<div class="card" style="margin:0"><div class="tiny muted">نقاطك</div>' +
-          '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:24px">' + (state.points || 0) + '</b><span class="small muted">نقطة</span></div>' +
+          '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:var(--fs-title)">' + (state.points || 0) + '</b><span class="small muted">نقطة</span></div>' +
           '<div class="tiny muted" style="margin-top:2px">إجابة صحيحة = نقطتان، واختبار مكتمل = 5 نقاط.</div></div>' +
       '</div>' +
 
@@ -434,10 +442,10 @@
       '</div>' +
 
       (attempts.length ? '' :
-        '<div class="card" style="margin-top:12px"><div class="grow"><b>لم تُسجَّل أي محاولة بعد.</b>' +
-        '<div class="small muted">ابدأ اختبارًا تجريبيًا (40 سؤالًا) أو اختبارًا سريعًا (12 سؤالًا) لتظهر لك جاهزيتك وتحليل مهاراتك هنا. أو اعرض اللوحة ببيانات تجريبية لطالب عنده أربع محاولات.</div>' +
-        '<div class="row" style="margin-top:10px"><a class="btn sm" href="#/mock">ابدأ اختبارًا</a>' +
-        '<button class="btn sm ghost" id="demo-fill">اعرض لوحة ببيانات تجريبية</button></div></div></div>') +
+        '<div class="card section-tint" style="margin-top:12px"><div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">' +
+        '<div class="grow" style="min-width:180px"><b>للعرض على العميل</b>' +
+        '<div class="small muted">املأ اللوحة بمحاولات طالب تجريبية لترى التحليل والرسوم كاملة.</div></div>' +
+        '<button class="btn sm ghost" id="demo-fill">اعرض بيانات تجريبية</button></div></div>') +
 
       (attempts.length ? '<div class="card" style="margin-top:12px"><div class="card-head"><h2>تطور النتيجة</h2><span class="spacer"></span><span class="chip grey">آخر ' + Math.min(6, attempts.length) + ' محاولات</span></div><div class="trend">' + trend + '</div><div class="tiny muted" style="margin-top:8px">الدرجة تقديرية على مقياس 100، وليست درجة قياس الرسمية.</div></div>' : '') +
 
@@ -455,6 +463,10 @@
 
     $('#home-body').innerHTML = html;
     $('#qa-drill').onclick = openSkillPicker;
+    const hq = $('#hero-quick');
+    if (hq) hq.onclick = () => beginAttempt('quick');
+    const hd = $('#hero-drill');
+    if (hd) hd.onclick = openSkillPicker;
     const demoBtn = $('#demo-fill');
     if (demoBtn) demoBtn.onclick = seedDemoAttempts;
     const allBtn = $('#qa-all');
@@ -511,7 +523,7 @@
     const full = BLUEPRINTS.full, quick = BLUEPRINTS.quick;
     const count = blueprintCount;
     const html = '' +
-      '<h1 style="font-size:20px">اختبار تجريبي</h1>' +
+      '<h1 style="font-size:var(--fs-title)">اختبار تجريبي</h1>' +
       '<p class="small muted" style="margin-top:4px">محاكاة لبنية اختبار القدرات: قسم لفظي ثم قسم كمي، مؤقت واحد، ولا رجوع إلى سؤال سابق.</p>' +
       '<div class="card" style="margin-top:14px">' +
         '<label class="field"><span>الاسم الذي يظهر في النتيجة ولوحة المعلم</span>' +
@@ -526,7 +538,7 @@
         '</div>' +
       '</div>' +
       '<div class="card">' +
-        '<h3 style="font-size:15px">قبل أن تبدأ</h3>' +
+        '<h3 style="font-size:var(--fs-body)">قبل أن تبدأ</h3>' +
         '<ul class="small" style="margin-top:8px;color:#33473f">' +
           '<li>' + full.sections.length + ' أقسام بالترتيب، كل قسم ' + full.sections[0].minutes + ' دقيقة، ولا رجوع إلى قسم سابق.</li>' +
           '<li>لا يمكن الرجوع إلى سؤال سابق، ولا تغيير إجابة بعد الانتقال.</li>' +
@@ -653,7 +665,7 @@
       $('#test-body').innerHTML = '' +
         '<div class="q-card center" style="padding:28px 18px">' +
           '<div class="chip gold">انتقال بين الأقسام</div>' +
-          '<h2 style="margin-top:12px;font-size:19px">انتهى ' + esc(prev ? prev.name : 'القسم') + '</h2>' +
+          '<h2 style="margin-top:12px;font-size:var(--fs-heading)">انتهى ' + esc(prev ? prev.name : 'القسم') + '</h2>' +
           '<p class="small muted" style="margin-top:6px">لا يمكن الرجوع إلى أسئلة القسم السابق. التالي: ' + esc(sec.name) + ' (' + nextCount + ' سؤالًا · ' + sec.minutes + ' دقيقة).</p>' +
           '<button class="btn block" id="start-section" style="margin-top:16px">ابدأ ' + esc(sec.name) + '</button>' +
         '</div>';
