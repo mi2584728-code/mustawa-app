@@ -303,6 +303,7 @@
 
     document.body.classList.toggle('landing-mode', view === 'welcome' || view === 'enter');
     document.body.classList.toggle('testing', view === 'test');
+    document.body.classList.toggle('report-mode', view === 'report');
     const act = document.getElementById('topbar-action');
     if (act) act.style.display = view === 'enter' ? 'none' : '';
     if (act) {
