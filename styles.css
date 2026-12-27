@@ -1230,3 +1230,45 @@ h1, .land2-text h1, .final-inner h2, .score-hero .big { font-weight: 800; }
   .land2-text { order: 0; }
   .land2-scene { order: 1; }
 }
+
+/* =====================================================================
+   شاشة النتيجة: الدرجة هي البطل.
+   ===================================================================== */
+.score-hero-card {
+  background: radial-gradient(120% 100% at 80% 0%, #0A4630 0%, #063324 48%, #04251B 100%);
+  color: #fff; border-radius: var(--r-panel); padding: 26px 18px 24px;
+  display: grid; justify-items: center; gap: 12px; box-shadow: var(--sh-2);
+  text-align: center;
+}
+.glass-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
+  color: #fff; border-radius: 999px; padding: 6px 12px; font-size: var(--fs-label); font-weight: 600;
+}
+.score-dial { position: relative; width: 240px; height: 240px; margin: 4px auto 0; }
+.score-dial .ring-svg { width: 240px; height: 240px; }
+.score-dial-val { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; }
+.score-dial-val b { font-family: var(--font-display); font-weight: 900; font-size: 96px; line-height: .95; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+.score-dial-val span { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: rgba(255,255,255,.6); }
+.score-cap { font-size: var(--fs-small); color: rgba(255,255,255,.66); max-width: 34ch; }
+.score-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.score-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.score-actions .btn { min-height: 46px; }
+.score-hero-card .ring-progress { transition: stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1); }
+
+.weak-card { position: relative; padding: 18px 18px 18px 18px; margin-bottom: 12px; overflow: hidden; }
+.weak-accent { position: absolute; inset-inline-end: 0; top: 0; bottom: 0; width: 4px; background: var(--brand); }
+.weak-accent.bad { background: var(--bad); }
+.weak-main { display: grid; gap: 8px; }
+.weak-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.weak-top b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-heading); }
+.weak-pct { font-family: var(--font-display); font-weight: 900; font-size: 28px; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
+.weak-pct small { font-size: var(--fs-small); }
+.weak-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.weak-foot .btn { min-height: 40px; }
+.skill-row .bar { height: 10px; }
+
+@media (min-width: 1024px) {
+  .score-hero-card { padding: 36px 32px 32px; }
+  .score-dial, .score-dial .ring-svg { width: 240px; height: 240px; }
+}
