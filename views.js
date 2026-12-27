@@ -64,6 +64,14 @@
     return n + ' ' + forms.many;
   }
   const Q_FORMS = { one: 'سؤال واحد', two: 'سؤالان', few: 'أسئلة', many: 'سؤالًا' };
+  /* صيغة الجر: «من سؤال واحد / من سؤالين / من ٣ أسئلة» */
+  const fromQ = (n) => {
+    const x = Math.abs(n) % 100;
+    if (n === 1) return 'من سؤال واحد';
+    if (n === 2) return 'من سؤالين';
+    if (x >= 3 && x <= 10) return 'من ' + n + ' أسئلة';
+    return 'من ' + n + ' سؤالًا';
+  };
   const S_FORMS = { one: 'طالب واحد', two: 'طالبان', few: 'طلاب', many: 'طالبًا' };
   const barClass = (v) => (v < 60 ? ' bad' : (v < 75 ? ' warn' : ''));
   const isTeacher = () => !!((st().session || {}).role === 'teacher');
@@ -321,12 +329,15 @@
       const mine = groups[name];
       const per = skillStats(mine);
       const clean = {};
+      const counts = {};
+      mine.forEach((a) => (a.items || []).forEach((it) => { counts[it.skill] = (counts[it.skill] || 0) + 1; }));
       SKILL_ORDER.forEach((s) => { if (per[s] != null) clean[s] = per[s]; });
       return {
         name: name,
         readiness: readinessOf(mine),
         attempts: mine.length,
         per: clean,
+        counts: counts,
         last: Math.max.apply(null, mine.map((a) => a.endedAt || 0)),
         seed: false
       };
@@ -336,13 +347,23 @@
     return real.concat(demo);
   }
 
-  function weakestOf(per) {
+  /* قاعدة واحدة لأضعف مهارة: تُقرأ بنفس الترتيب في كل الشاشات،
+     وتُرفق بعدد الأسئلة التي قاستها حتى لا يُقرأ «0٪» على أنه حكم نهائي. */
+  function weakestOf(per, counts) {
     let best = null;
-    Object.keys(per || {}).forEach((s) => {
-      if (per[s] == null) return;
-      if (!best || per[s] < best.v) best = { s: s, v: per[s] };
+    SKILL_ORDER.forEach((s) => {
+      const v = (per || {})[s];
+      if (v == null) return;
+      if (!best || v < best.v) best = { s: s, v: v, t: (counts && counts[s]) || 0 };
     });
     return best;
+  }
+
+  function classCounts(list) {
+    const out = {};
+    SKILL_ORDER.forEach((s) => { out[s] = 0; });
+    list.forEach((c) => SKILL_ORDER.forEach((s) => { out[s] += (c.counts && c.counts[s]) || 0; }));
+    return out;
   }
 
   function classSkills(list) {
@@ -367,7 +388,8 @@
     const skills = classSkills(basis);
     const avgReady = basis.length ? Math.round(basis.reduce((n, c) => n + c.readiness, 0) / basis.length) : 0;
     const demoAvg = demo.length ? Math.round(demo.reduce((n, c) => n + c.readiness, 0) / demo.length) : 0;
-    const weakest = Object.keys(skills).filter((s) => skills[s] != null).sort((a, b) => skills[a] - skills[b])[0];
+    const skillCounts = classCounts(basis);
+    const weakest = weakestOf(skills, skillCounts);
     const totalAttempts = real.reduce((n, c) => n + c.attempts, 0);
     const demoAttempts = demo.reduce((n, c) => n + c.attempts, 0);
     const myName = String(st().student || '').trim();
@@ -382,12 +404,12 @@
     }).join('');
 
     const rows = list.map((c, i) => {
-      const w = weakestOf(c.per);
+      const w = weakestOf(c.per, c.counts);
       return '<div class="student-row">' +
         '<span class="rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
         '<span class="who"><b>' + esc(c.name) + '</b>' +
           (c.seed ? ' <span class="chip grey">عرض</span>' : (asStudent && myName && c.name === myName ? ' <span class="chip gold">أنت</span>' : '')) +
-        '<div class="tiny muted">أضعف: ' + (w ? w.s + ' · ' + w.v + '٪' : 'لا بيانات') + '</div></span>' +
+        '<div class="tiny muted">أضعف: ' + (w ? w.s + ' · ' + w.v + '٪ ' + fromQ(w.t) : 'لا بيانات') + '</div></span>' +
         '<span class="ready"><b>' + c.readiness + '</b><span class="bar"><i style="width:' + c.readiness + '%"></i></span>' +
         '<span class="tiny muted">' + c.attempts + ' محاولة</span>' +
         '<button class="skill-btn" data-parent="' + i + '" style="margin-top:4px">رابط ولي الأمر</button></span>' +
@@ -416,11 +438,12 @@
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + real.length + '</div>' +
           (demo.length ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5"><span dir="ltr">+' + demo.length + '</span> طلاب للعرض</div>' : '') + '</div>' +
         '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small class="kpi-den" dir="ltr">/100</small></div>' +
-          (demo.length ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">للعرض <span dir="ltr">' + demoAvg + '/100</span></div>' : '') + '</div>' +
+          (demo.length ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">للعرض <span dir="ltr">' + demoAvg + '/100</span></div>' : '') +
+          '<div class="tiny muted" style="margin-top:2px;line-height:1.5">من درجة آخر ٣ محاولات لكل طالب</div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div>' +
           (demoAttempts ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5"><span dir="ltr">+' + demoAttempts + '</span> للعرض</div>' : '') + '</div>' +
-        '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest || '—') + '</div>' +
-          (real.length ? '' : '<div class="tiny muted" style="margin-top:3px;line-height:1.5">من بيانات العرض</div>') + '</div>' +
+        '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest ? weakest.s : '—') + '</div>' +
+          (weakest ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">' + (real.length ? '' : 'من بيانات العرض · ') + fromQ(weakest.t) + '</div>' : '') + '</div>' +
       '</div>' +
 
       '<div class="card" style="margin-top:12px">' +
@@ -439,7 +462,7 @@
       '<div class="card">' +
         '<div class="card-head"><h2>متوسط الصف حسب المهارة</h2></div>' +
         skillBars +
-        (weakest ? '<div class="notice" style="margin-top:10px">أضعف مهارة في الصف الآن: <b>' + weakest + '</b> بمتوسط ' + skills[weakest] + '٪. اقتراح: حصة مباشرة قصيرة عليها ثم تدريب موجّه لكل طالب.</div>' : '') +
+        (weakest ? '<div class="notice" style="margin-top:10px">أضعف مهارة في الصف الآن: <b>' + weakest.s + '</b> بمتوسط ' + weakest.v + '٪ ' + fromQ(weakest.t) + '. اقتراح: حصة مباشرة قصيرة عليها ثم تدريب موجّه لكل طالب.</div>' : '') +
       '</div>' +
 
       '<div class="card">' +
