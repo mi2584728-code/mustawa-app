@@ -1260,12 +1260,13 @@
     $('#pricing-body').innerHTML = '' +
       '<h1 style="font-size:var(--fs-title)">الاشتراك</h1>' +
       '<p class="small muted" style="margin-top:4px">خطط لطلاب القدرات: تجربة مجانية بلا بطاقة، ثم شهري أو فصلي. الأسعار معروضة بالريال.</p>' +
-      '<div class="plan-row" style="margin-top:14px">' +
-        plans.map((p) => '<div class="plan' + (p.best ? ' best' : '') + '" style="margin-bottom:12px">' +
-          (p.best ? '<span class="flag">الأكثر اختيارًا</span>' : '') +
-          '<h3>' + p.name + '</h3><div class="price">' + p.price + ' <small>' + p.per + '</small></div>' +
-          '<ul>' + p.feats.map((f) => '<li>' + f + '</li>').join('') + '</ul>' +
-          '<a class="btn ' + (p.best ? '' : 'ghost') + ' block" style="margin-top:12px" href="#/mock">' + p.cta + '</a>' +
+      '<div class="plan-grid" style="margin-top:16px">' +
+        plans.map((p) => '<div class="' + (p.best ? 'lvl3 plan-card' : 'lvl2 plan-card') + '">' +
+          (p.best ? '<span class="plan-flag">الأكثر اختيارًا</span>' : '') +
+          '<b class="plan-name">' + p.name + '</b>' +
+          '<div class="plan-price">' + p.price + ' <small>' + p.per + '</small></div>' +
+          '<ul class="plan-feats">' + p.feats.map((f) => '<li>' + f + '</li>').join('') + '</ul>' +
+          '<a class="btn ' + (p.best ? '' : 'ghost') + ' block" href="#/mock">' + p.cta + '</a>' +
         '</div>').join('') +
       '</div>' +
       '<div class="card">' +
