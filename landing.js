@@ -90,23 +90,23 @@
         '<circle cx="230" cy="150" r="250" fill="none" stroke="rgba(255,255,255,.02)" stroke-width="1"/>' +
         motes +
         /* الطالب: ظهر وكتف ورأس بلا تفاصيل */
-        '<path d="M196 300c0-42 24-70 60-70s60 28 60 70z" fill="#04211c"/>' +
-        '<circle cx="256" cy="192" r="36" fill="#04211c"/>' +
-        '<path d="M220 192c0-20 16-36 36-36s36 16 36 36c0-6-15-13-36-13s-36 7-36 13z" fill="#031a16"/>' +
-        '<path d="M206 266c-18 10-28 22-34 36l16 6c6-14 14-24 30-32z" fill="#052621"/>' +
+        '<path d="M214 300c0-42 24-70 60-70s60 28 60 70z" fill="#04211c"/>' +
+        '<circle cx="274" cy="192" r="36" fill="#04211c"/>' +
+        '<path d="M238 192c0-20 16-36 36-36s36 16 36 36c0-6-15-13-36-13s-36 7-36 13z" fill="#031a16"/>' +
+        '<path d="M224 266c-18 10-28 22-34 36l16 6c6-14 14-24 30-32z" fill="#052621"/>' +
         /* الطاولة */
         '<rect x="40" y="300" width="440" height="10" rx="5" fill="url(#deskGrad)"/>' +
         '<rect x="40" y="310" width="440" height="18" rx="4" fill="#052621"/>' +
         '<rect x="70" y="328" width="14" height="70" rx="4" fill="#04201b"/>' +
         '<rect x="436" y="328" width="14" height="70" rx="4" fill="#04201b"/>' +
         /* ورقة الاختبار */
-        '<g transform="translate(58 200) rotate(-6) scale(.92)">' +
+        '<g transform="translate(44 206) rotate(-6) scale(.86)">' +
           '<rect width="150" height="190" rx="6" fill="#f3efe2" opacity=".92"/>' +
           paper.replace(/x="18"/g, 'x="18"') +
           '<rect class="progress-line" x="16" y="172" width="118" height="3" rx="1.5" fill="#12a184" opacity="0"/>' +
         '</g>' +
         /* القلم */
-        '<rect x="176" y="288" width="54" height="5" rx="2.5" fill="#e7d29a" transform="rotate(10 176 288)"/>' +
+        '<rect x="194" y="288" width="54" height="5" rx="2.5" fill="#e7d29a" transform="rotate(10 194 288)"/>' +
         /* الآلة الحاسبة */
         '<g transform="translate(268 268)">' +
           '<rect width="60" height="40" rx="5" fill="#0b3b33" stroke="rgba(255,255,255,.10)"/>' +
@@ -239,9 +239,47 @@
             '<h3>' + f.title + '</h3><p class="small muted">' + f.text + '</p></article>').join('') +
         '</div>' +
 
-        '<div class="land2-steps">' +
-          STEPS.map((s) => '<div class="step reveal"><span class="step-n">' + s.n + '</span>' +
-            '<div><b>' + s.t + '</b><div class="small muted">' + s.d + '</div></div></div>').join('') +
+        '<div class="land2-how">' +
+          '<h2 class="land2-h2 reveal">كيف تعمل في ثلاث خطوات</h2>' +
+          STEPS.map((s) => '<div class="how-row reveal"><span class="how-n">' + s.n + '</span>' +
+            '<div class="how-t"><b>' + s.t + '</b><span class="small muted">' + s.d + '</span></div></div>').join('') +
+        '</div>' +
+
+        '<div class="land2-preview reveal">' +
+          '<div class="preview-copy">' +
+            '<span class="eyebrow">للمعلم</span>' +
+            '<h2 class="land2-h2">لوحة الصف: من هو جاهز، ومن يحتاج حصة</h2>' +
+            '<p class="small muted">قائمة مرتّبة بالجاهزية، أضعف مهارة في الصف ظاهرة، وضغطة واحدة تفتح تقرير الفصل برابط يُرسل في مجموعة الصف.</p>' +
+            '<a class="btn ghost" href="#/teacher">افتح لوحة المعلم</a>' +
+          '</div>' +
+          '<div class="browser">' +
+            '<div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>' +
+              '<span class="browser-url">mustawa.app/teacher</span></div>' +
+            '<div class="browser-body">' +
+              '<div class="bp-head"><b>الصف: ثالث ثانوي — أ</b><span class="chip">9 طلاب</span></div>' +
+              [['نورة القحطاني', 92, 'التناظر'], ['عبدالله الحربي', 84, 'الخطأ السياقي'], ['فيصل العتيبي', 71, 'الهندسة'], ['سارة الدوسري', 58, 'الجبر']].map((r, i) =>
+                '<div class="bp-row"><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span>' +
+                '<span class="bp-name"><b>' + r[0] + '</b><small>' + r[2] + '</small></span>' +
+                '<span class="bar"><i style="width:' + r[1] + '%"></i></span>' +
+                '<b class="bp-val">' + r[1] + '</b></div>').join('') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="land2-plans">' +
+          '<h2 class="land2-h2 reveal">الأسعار</h2>' +
+          '<div class="plan-grid">' +
+            [['تجربة مجانية', '0', 'بلا بطاقة', false, '3 أيام من كل الميزات'],
+             ['شهري', '49', 'ريال / شهر', true, 'محاولات غير محدودة وتحليل كامل'],
+             ['فصلي', '129', 'ريال / فصل', false, 'كل الشهري وتوفير 12٪']].map((p) =>
+              '<div class="' + (p[3] ? 'lvl3 plan-card' : 'lvl2 plan-card') + ' reveal">' +
+                (p[3] ? '<span class="plan-flag">الأكثر اختيارًا</span>' : '') +
+                '<b class="plan-name">' + p[0] + '</b>' +
+                '<div class="plan-price">' + p[1] + ' <small>' + p[2] + '</small></div>' +
+                '<p class="small muted">' + p[4] + '</p>' +
+                '<a class="btn ' + (p[3] ? '' : 'ghost') + ' block" href="#/pricing">اختر</a>' +
+              '</div>').join('') +
+          '</div>' +
         '</div>' +
 
         '<div class="land2-band reveal">' +
@@ -340,10 +378,13 @@
     observer = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); observer.unobserve(en.target); } });
     }, { threshold: 0.15 });
-    document.querySelectorAll('.reveal').forEach((el) => {
+    const all = Array.from(document.querySelectorAll('.reveal'));
+    all.forEach((el) => {
       el.classList.add('pre');
       observer.observe(el);
     });
+    /* شبكة أمان: أي قسم لم يُرصد خلال ثانية يظهر — لا مساحة بيضاء فارغة أبدًا */
+    setTimeout(() => { all.forEach((el) => el.classList.add('in')); }, 900);
   }
 
   A.renderWelcome = renderWelcome;
