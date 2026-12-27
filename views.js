@@ -328,6 +328,8 @@
         '<h1>صفّك اليوم</h1>' +
         '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + list.length + ' طالبًا · بيانات تجريبية للعرض</p>' +
         '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">' +
+          '<a class="btn sm" href="#/exam-wizard">اختبار جديد</a>' +
+          '<a class="btn sm soft" href="#/exams">اختباراتي</a>' +
           '<a class="btn sm soft" href="#/school">لوحة المركز</a>' +
           '<a class="btn sm soft" href="#/daily-question">سؤال اليوم</a>' +
           '<a class="btn sm ghost" href="#/upload-question">سؤال من صورة</a>' +
@@ -960,6 +962,15 @@
   ensureView('upload-question', 'up-body');
   ensureView('referral', 'ref-body');
   A.renderReferral = renderReferral;
+  ensureView('exam-wizard', 'wiz-body');
+  ensureView('exams', 'exams-body');
+  ensureView('exam', 'exam-body');
+  A.renderExamWizard = renderExamWizard;
+  A.renderExams = renderExams;
+  A.renderExamRun = renderExamRun;
+  if (A.registerModule) A.registerModule({ id: 'exam-wizard', render: renderExamWizard });
+  if (A.registerModule) A.registerModule({ id: 'exams', render: renderExams });
+  if (A.registerModule) A.registerModule({ id: 'exam', render: renderExamRun });
   if (A.registerModule) A.registerModule({ id: 'referral', render: renderReferral });
   A.renderUpload = renderUpload;
   if (A.registerModule) A.registerModule({ id: 'upload-question', render: renderUpload });
@@ -1053,6 +1064,15 @@
     ensureView('upload-question', 'up-body');
   ensureView('referral', 'ref-body');
   A.renderReferral = renderReferral;
+  ensureView('exam-wizard', 'wiz-body');
+  ensureView('exams', 'exams-body');
+  ensureView('exam', 'exam-body');
+  A.renderExamWizard = renderExamWizard;
+  A.renderExams = renderExams;
+  A.renderExamRun = renderExamRun;
+  if (A.registerModule) A.registerModule({ id: 'exam-wizard', render: renderExamWizard });
+  if (A.registerModule) A.registerModule({ id: 'exams', render: renderExams });
+  if (A.registerModule) A.registerModule({ id: 'exam', render: renderExamRun });
   if (A.registerModule) A.registerModule({ id: 'referral', render: renderReferral });
     const us = uploadState();
     const items = us.items;
@@ -1165,6 +1185,295 @@
         $('#up-res-' + idx).innerHTML = '<div class="explain"><b>' + (picked === it.a ? 'إجابة صحيحة ✓' : 'الإجابة الصحيحة: ' + LETTERS[it.a]) + '</b><div>' + esc(it.exp) + '</div></div>';
       };
     });
+  }
+
+  /* ================= معالج إنشاء اختبار (للمعلم) ================= */
+  const WIZ = { step: 1, fileName: '', rawText: '', pages: 0, noTextLayer: false, parsed: [], unparsed: [], count: 25, lang: 'ar', shuffleOpts: true, shuffleQs: true, showTimer: true, holdResult: false, klass: '', picked: {}, mode: 'all' };
+
+  function wizState() { return WIZ; }
+
+  function examsList() {
+    const s = st();
+    s.exams = s.exams || [];
+    return s.exams;
+  }
+
+  function loadPdfJs(cb) {
+    if (window.pdfjsLib) { cb(); return; }
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        cb();
+      }
+    };
+    sc.onerror = () => cb(new Error('load'));
+    document.head.appendChild(sc);
+  }
+
+  function parseQuestions(text) {
+    const lines = String(text || '').split(/\r?\n/);
+    const blocks = [];
+    let cur = null;
+    const isQ = (l) => /^\s*[\(\[]?\s*(?:\d{1,3}|[\u0660-\u0669]{1,3})\s*[\)\].\-:]\s+\S/.test(l);
+    const isOpt = (l) => !isQ(l) && /^\s*(?:[\(\[]?\s*[\u0621-\u064Aa-dA-D]\s*[\)\].\-:]|[-•*])\s+\S/.test(l);
+    lines.forEach((raw) => {
+      const line = raw.trim();
+      if (!line) return;
+      if (isQ(line)) {
+        if (cur) blocks.push(cur);
+        cur = { stem: line.replace(/^\s*(?:[\(\[]?\s*(?:\d{1,3}|[\u0660-\u0669]{1,3})\s*[\)\].\-:]\s*)/, ''), opts: [] };
+      } else if (isOpt(line) && cur) {
+        cur.opts.push(line.replace(/^\s*(?:[أ-يa-dA-D]|[\(\[][أ-يa-dA-D][\)\]]|[\u0660-\u0669\d])\s*[\)\].\-:]\s+/, '').replace(/^[-•*]\s+/, ''));
+      } else if (cur) {
+        if (cur.opts.length) cur.opts[cur.opts.length - 1] += ' ' + line;
+        else cur.stem += ' ' + line;
+      } else {
+        blocks.push({ stem: line, opts: [] });
+      }
+    });
+    if (cur) blocks.push(cur);
+    const parsed = [], unparsed = [];
+    blocks.forEach((b, i) => {
+      if (b.stem && b.opts.length >= 2) {
+        const opts = b.opts.slice(0, 4);
+        while (opts.length < 4) opts.push('—');
+        parsed.push({ id: 'x-' + i, q: b.stem, opts: opts, a: 0, skill: SKILL_ORDER[0], exp: '' });
+      } else if (b.stem) {
+        unparsed.push({ stem: b.stem, opts: b.opts });
+      }
+    });
+    return { parsed: parsed, unparsed: unparsed };
+  }
+
+  function renderExamWizard() {
+    ensureView('exam-wizard', 'wiz-body');
+    const w = wizState();
+    const classes = Array.from(new Set(cohort().map((c) => c.klass || 'ثالث ثانوي — أ')));
+    const klass = w.klass || classes[0];
+    const roster = cohort().filter((c) => (c.klass || 'ثالث ثانوي — أ') === klass);
+    const picked = roster.filter((c) => w.picked[c.name]).length;
+
+    const steps = ['الملف', 'المراجعة', 'العدد', 'العرض', 'الطلاب', 'النشر'];
+    const stepBar = '<div class="wiz-steps">' + steps.map((t, i) =>
+      '<button class="wiz-step' + (w.step === i + 1 ? ' on' : '') + (w.step > i + 1 ? ' done' : '') + '" data-step="' + (i + 1) + '">' +
+      '<span class="n">' + (i + 1) + '</span><span>' + t + '</span></button>').join('') + '</div>';
+
+    let body = '';
+    if (w.step === 1) {
+      body = '<div class="lvl2">' +
+        '<h2 class="wiz-h">١. ارفع ملف الأسئلة</h2>' +
+        '<p class="small muted">PDF أو نص ملصق. القراءة تحدث داخل المتصفح، والملف لا يُرفع إلى أي خادم.</p>' +
+        '<input id="wiz-file" type="file" accept="application/pdf,.txt,text/plain" style="position:absolute;width:1px;height:1px;opacity:0">' +
+        '<label for="wiz-file" class="btn soft" style="display:inline-flex;gap:8px;margin-top:12px">' + icon('image') + ' اختر ملف PDF أو نصًا</label>' +
+        '<div class="tiny muted" id="wiz-file-name" style="margin-top:8px">' + (w.fileName ? esc(w.fileName) : 'لم يُختر ملف بعد.') + '</div>' +
+        '<div class="wiz-or">أو الصق الأسئلة هنا</div>' +
+        '<textarea id="wiz-text" rows="8" style="width:100%;font-size:var(--fs-small);line-height:1.9" placeholder="١. نص السؤال&#10;أ) خيار&#10;ب) خيار&#10;ج) خيار&#10;د) خيار">' + esc(w.rawText) + '</textarea>' +
+        '<div class="row" style="margin-top:12px"><button class="btn" id="wiz-parse">حلّل الأسئلة</button></div>' +
+        '<div id="wiz-msg" class="notice" style="display:none;margin-top:12px"></div>' +
+      '</div>';
+    } else if (w.step === 2) {
+      body = '<div class="lvl2">' +
+        '<h2 class="wiz-h">٢. راجع الأسئلة</h2>' +
+        '<p class="small muted">ما قرأناه من الملف. عدّل أو احذف ما تحتاجه — لا نحذف شيئًا بصمت.</p>' +
+        '<div class="row" style="gap:8px;margin:10px 0"><span class="chip">' + w.parsed.length + ' سؤالًا جاهزًا</span>' +
+          (w.unparsed.length ? '<span class="chip bad">' + w.unparsed.length + ' مقطعًا لم يُفهم</span>' : '') + '</div>' +
+        w.parsed.map((q, i) =>
+          '<div class="wiz-q"><div class="row"><b class="grow">' + (i + 1) + '.</b>' +
+            '<button class="skill-btn" data-del="' + i + '">حذف</button></div>' +
+            '<textarea class="wiz-stem" data-i="' + i + '" rows="2">' + esc(q.q) + '</textarea>' +
+            q.opts.map((o, j) => '<div class="row" style="gap:6px;margin-top:6px"><input type="radio" name="ans' + i + '" value="' + j + '"' + (q.a === j ? ' checked' : '') + ' data-ans="' + i + '"><input class="wiz-opt" data-i="' + i + '" data-j="' + j + '" type="text" value="' + esc(o) + '" style="flex:1"></div>').join('') +
+          '</div>').join('') +
+        (w.unparsed.length ? '<h3 class="wiz-h" style="margin-top:16px">مقاطع لم تُفهم كسؤال</h3>' +
+          '<p class="tiny muted">هذه نصوص ظهرت في الملف ولم نستطع تقسيمها إلى سؤال وخيارات. انسخ ما تحتاجه إلى سؤال جديد أو تجاهلها.</p>' +
+          w.unparsed.map((u, i) => '<div class="wiz-unp"><div class="small">' + esc(u.stem.slice(0, 220)) + '</div>' +
+            '<div class="row" style="margin-top:6px"><button class="skill-btn" data-conv="' + i + '">حوّله إلى سؤال</button></div></div>').join('') : '') +
+        '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back1">رجوع</button><button class="btn" id="wiz-next2">التالي</button></div>' +
+      '</div>';
+    } else if (w.step === 3) {
+      body = '<div class="lvl2"><h2 class="wiz-h">٣. كم سؤالًا يرى كل طالب؟</h2>' +
+        '<p class="small muted">البنك فيه ' + w.parsed.length + ' سؤالًا. كل طالب يأخذ عددًا عشوائيًا مختلفًا من البنك نفسه، فلا يتطابق طالبان.</p>' +
+        '<label class="field"><span>عدد الأسئلة لكل طالب</span><input id="wiz-count" type="number" min="1" max="' + Math.max(1, w.parsed.length) + '" value="' + w.count + '"></label>' +
+        '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back2">رجوع</button><button class="btn" id="wiz-next3">التالي</button></div></div>';
+    } else if (w.step === 4) {
+      body = '<div class="lvl2"><h2 class="wiz-h">٤. كيف يظهر الاختبار للطالب</h2>' +
+        '<label class="field"><span>لغة الاختبار</span><select id="wiz-lang">' +
+          [['ar', 'عربي'], ['en', 'إنجليزي'], ['auto', 'حسب لغة الطالب']].map((o) => '<option value="' + o[0] + '"' + (w.lang === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+        '</select></label>' +
+        [['shuffleOpts', 'خلط الخيارات داخل السؤال'], ['shuffleQs', 'خلط ترتيب الأسئلة'], ['showTimer', 'إظهار المؤقت'], ['holdResult', 'إخفاء النتيجة حتى يغلق المعلم الاختبار']].map((o) =>
+          '<label class="wiz-toggle"><input type="checkbox" data-opt="' + o[0] + '"' + (w[o[0]] ? ' checked' : '') + '><span>' + o[1] + '</span></label>').join('') +
+        '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back3">رجوع</button><button class="btn" id="wiz-next4">التالي</button></div></div>';
+    } else if (w.step === 5) {
+      body = '<div class="lvl2"><h2 class="wiz-h">٥. لمن يُرسل؟</h2>' +
+        '<label class="field"><span>الفصل</span><select id="wiz-class">' + classes.map((c) => '<option' + (c === klass ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
+        '<label class="wiz-toggle"><input type="checkbox" id="wiz-all"' + (w.mode === 'all' ? ' checked' : '') + '><span>كل طلاب الفصل (' + roster.length + ')</span></label>' +
+        '<div class="wiz-roster">' + roster.map((c) =>
+          '<label class="wiz-student"><input type="checkbox" data-pick="' + esc(c.name) + '"' + (w.picked[c.name] ? ' checked' : '') + (w.mode === 'all' ? ' disabled' : '') + '><span>' + esc(c.name) + '</span></label>').join('') + '</div>' +
+        '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back4">رجوع</button><button class="btn" id="wiz-next5">التالي</button></div></div>';
+    } else {
+      const aud = w.mode === 'all' ? roster.length : picked;
+      body = '<div class="lvl3"><h2 class="wiz-h">٦. تأكيد النشر</h2>' +
+        '<div class="wiz-sum">' +
+          '<div><span class="tiny muted">حجم البنك</span><b>' + w.parsed.length + '</b></div>' +
+          '<div><span class="tiny muted">لكل طالب</span><b>' + w.count + '</b></div>' +
+          '<div><span class="tiny muted">الفصل</span><b style="font-size:var(--fs-small)">' + esc(klass) + '</b></div>' +
+          '<div><span class="tiny muted">المستلمون</span><b>' + aud + '</b></div>' +
+        '</div>' +
+        '<p class="small muted">سيظهر الاختبار لطلاب الفصل المحدد فقط، ويستطيع المعلم إغلاقه في أي وقت.</p>' +
+        '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back5">رجوع</button><button class="btn" id="wiz-publish">انشر الاختبار</button></div></div>';
+    }
+
+    $('#wiz-body').innerHTML = '' +
+      '<header class="page-shell"><span class="eyebrow">اختبار جديد</span><h1>أنشئ اختبارًا من ملف</h1>' +
+      '<p class="page-sub">ارفع الأسئلة، راجعها، حدّد العدد والعرض والطلاب، ثم انشر.</p></header>' +
+      stepBar + body;
+
+    const msg = (t) => { const el = $('#wiz-msg'); if (el) { el.textContent = t; el.style.display = t ? 'block' : 'none'; } };
+    $('#wiz-body').querySelectorAll('[data-step]').forEach((b) => {
+      b.onclick = () => { const n = Number(b.getAttribute('data-step')); if (n <= w.step || w.parsed.length) { w.step = n; renderExamWizard(); } };
+    });
+
+    const file = $('#wiz-file');
+    if (file) file.onchange = () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      w.fileName = f.name;
+      const nameEl = $('#wiz-file-name'); if (nameEl) nameEl.textContent = f.name;
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+        msg('جارٍ قراءة الملف…');
+        const reader = new FileReader();
+        reader.onload = () => {
+          loadPdfJs((e) => {
+            if (e || !window.pdfjsLib) { msg('تعذّر تحميل قارئ PDF. الصق النص في المربع بالأسفل.'); return; }
+            const task = window.pdfjsLib.getDocument({ data: new Uint8Array(reader.result) });
+            task.promise.then((pdf) => {
+              w.pages = pdf.numPages;
+              const texts = [];
+              let done = 0;
+              for (let i = 1; i <= pdf.numPages; i++) {
+                pdf.getPage(i).then((pg) => pg.getTextContent()).then((tc) => {
+                  texts[i - 1] = tc.items.map((it) => it.str).join(' ');
+                  done += 1;
+                  if (done === pdf.numPages) {
+                    const all = texts.join('\n');
+                    w.rawText = all;
+                    const ta = $('#wiz-text'); if (ta) ta.value = all.slice(0, 20000);
+                    w.noTextLayer = all.replace(/\s/g, '').length < 20;
+                    msg(w.noTextLayer ? 'هذا الملف لا يحتوي طبقة نص (غالبًا صورة ممسوحة). لا يمكن قراءة الأسئلة منه، ويحتاج OCR. الصق النص يدويًا أو استخدم ملفًا نصيًا.' : 'قُرئ ' + pdf.numPages + ' صفحة، و' + all.replace(/\s/g, '').length + ' حرفًا. راجع النص ثم حلّل الأسئلة.');
+                  }
+                }).catch(() => { msg('تعذّرت قراءة إحدى الصفحات.'); });
+              }
+            }).catch(() => msg('تعذّر فتح ملف PDF.'));
+          });
+        };
+        reader.readAsArrayBuffer(f);
+      } else {
+        const r2 = new FileReader();
+        r2.onload = () => { w.rawText = String(r2.result || ''); const ta = $('#wiz-text'); if (ta) ta.value = w.rawText.slice(0, 20000); msg('قُرئ الملف النصي.'); };
+        r2.readAsText(f);
+      }
+    };
+
+    const parse = $('#wiz-parse');
+    if (parse) parse.onclick = () => {
+      const t = ($('#wiz-text').value || '').trim();
+      if (!t) { msg('الصق نص الأسئلة أولًا أو ارفع ملفًا.'); return; }
+      w.rawText = t;
+      const r = parseQuestions(t);
+      w.parsed = r.parsed; w.unparsed = r.unparsed;
+      if (!r.parsed.length) { msg('لم نتعرّف على أي سؤال بالصيغة المتوقعة. تأكد أن كل سؤال يبدأ برقم وأن الخيارات تبدأ بأ/ب/ج/د أو A/B/C/D.'); return; }
+      w.step = 2; renderExamWizard();
+    };
+
+    const del = (i) => { w.parsed.splice(i, 1); renderExamWizard(); };
+    $('#wiz-body').querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => del(Number(b.getAttribute('data-del'))); });
+    $('#wiz-body').querySelectorAll('.wiz-stem').forEach((ta) => { ta.onchange = () => { w.parsed[Number(ta.getAttribute('data-i'))].q = ta.value; }; });
+    $('#wiz-body').querySelectorAll('.wiz-opt').forEach((inp) => { inp.onchange = () => { w.parsed[Number(inp.getAttribute('data-i'))].opts[Number(inp.getAttribute('data-j'))] = inp.value; }; });
+    $('#wiz-body').querySelectorAll('[data-ans]').forEach((r) => { r.onchange = () => { w.parsed[Number(r.getAttribute('data-ans'))].a = Number(r.value); }; });
+    $('#wiz-body').querySelectorAll('[data-conv]').forEach((b) => {
+      b.onclick = () => {
+        const i = Number(b.getAttribute('data-conv'));
+        const u = w.unparsed[i];
+        w.parsed.push({ id: 'x-c' + Date.now(), q: u.stem, opts: (u.opts.length ? u.opts : ['', '', '', '']).slice(0, 4).concat(['', '', '', '']).slice(0, 4), a: 0, skill: SKILL_ORDER[0], exp: '' });
+        w.unparsed.splice(i, 1); renderExamWizard();
+      };
+    });
+
+    const back1 = $('#wiz-back1'); if (back1) back1.onclick = () => { w.step = 1; renderExamWizard(); };
+    const next2 = $('#wiz-next2'); if (next2) next2.onclick = () => { w.step = 3; renderExamWizard(); };
+    const back2 = $('#wiz-back2'); if (back2) back2.onclick = () => { w.step = 2; renderExamWizard(); };
+    const next3 = $('#wiz-next3'); if (next3) next3.onclick = () => { w.count = Math.max(1, Math.min(w.parsed.length, Number($('#wiz-count').value) || 1)); w.step = 4; renderExamWizard(); };
+    const back3 = $('#wiz-back3'); if (back3) back3.onclick = () => { w.step = 3; renderExamWizard(); };
+    const next4 = $('#wiz-next4'); if (next4) next4.onclick = () => {
+      w.lang = $('#wiz-lang').value;
+      $('#wiz-body').querySelectorAll('[data-opt]').forEach((c) => { w[c.getAttribute('data-opt')] = c.checked; });
+      w.step = 5; renderExamWizard();
+    };
+    const back4 = $('#wiz-back4'); if (back4) back4.onclick = () => { w.step = 4; renderExamWizard(); };
+    const cls = $('#wiz-class'); if (cls) cls.onchange = () => { w.klass = cls.value; w.picked = {}; renderExamWizard(); };
+    const all = $('#wiz-all'); if (all) all.onchange = () => { w.mode = all.checked ? 'all' : 'some'; renderExamWizard(); };
+    $('#wiz-body').querySelectorAll('[data-pick]').forEach((c) => { c.onchange = () => { w.picked[c.getAttribute('data-pick')] = c.checked; }; });
+    const next5 = $('#wiz-next5'); if (next5) next5.onclick = () => { w.step = 6; renderExamWizard(); };
+    const back5 = $('#wiz-back5'); if (back5) back5.onclick = () => { w.step = 5; renderExamWizard(); };
+    const pub = $('#wiz-publish'); if (pub) pub.onclick = () => {
+      const roster2 = cohort().filter((c) => (c.klass || 'ثالث ثانوي — أ') === klass);
+      const aud = w.mode === 'all' ? roster2.map((c) => c.name) : roster2.filter((c) => w.picked[c.name]).map((c) => c.name);
+      const exam = {
+        id: 'exam-' + Date.now(), title: 'اختبار ' + fmtDay(new Date()), at: Date.now(),
+        bank: w.parsed.slice(), perStudent: w.count, lang: w.lang,
+        shuffleOpts: w.shuffleOpts, shuffleQs: w.shuffleQs, showTimer: w.showTimer, holdResult: w.holdResult,
+        klass: klass, audience: aud, status: 'live', source: w.fileName || 'نص ملصق'
+      };
+      examsList().unshift(exam);
+      A.persist();
+      WIZ.step = 1; WIZ.parsed = []; WIZ.unparsed = []; WIZ.rawText = ''; WIZ.fileName = '';
+      A.go('#/exams'); A.route();
+    };
+  }
+
+  /* ================= قائمة اختبارات المعلم ================= */
+  function renderExams() {
+    ensureView('exams', 'exams-body');
+    const list = examsList();
+    $('#exams-body').innerHTML = '' +
+      '<header class="page-shell"><span class="eyebrow">اختباراتي</span><h1>الاختبارات المنشورة</h1>' +
+      '<p class="page-sub">كل اختبار منشور بحالته وعدد طلابه. أغلق الاختبار متى شئت.</p>' +
+      '<div class="row" style="margin-top:10px"><a class="btn sm" href="#/exam-wizard">اختبار جديد</a></div></header>' +
+      (list.length ? list.map((e) => '<div class="lvl2 exam-row">' +
+        '<div class="row"><b class="grow">' + esc(e.title) + '</b><span class="chip ' + (e.status === 'live' ? 'ok' : 'grey') + '">' + (e.status === 'live' ? 'جارٍ' : 'مغلق') + '</span></div>' +
+        '<div class="tiny muted" style="margin-top:4px">' + esc(e.klass) + ' · ' + e.perStudent + ' سؤالًا لكل طالب · ' + e.audience.length + ' طالبًا · ' + esc(e.source) + '</div>' +
+        '<div class="row" style="margin-top:8px">' +
+          (e.status === 'live' ? '<button class="btn sm ghost" data-close="' + e.id + '">أغلق الاختبار</button>' : '') +
+          '<a class="btn sm soft" href="#/exam/' + e.id + '">معاينة كطالب</a>' +
+        '</div></div>').join('')
+        : '<div class="lvl1 small muted">لا اختبارات بعد. ابدأ باختبار جديد من ملف.</div>');
+    $('#exams-body').querySelectorAll('[data-close]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.getAttribute('data-close');
+        const e = examsList().find((x) => x.id === id);
+        if (e) { e.status = 'closed'; A.persist(); renderExams(); }
+      };
+    });
+  }
+
+  /* ================= أداء الاختبار المنشور (من جهة الطالب) ================= */
+  function renderExamRun(id) {
+    ensureView('exam', 'exam-body');
+    const e = examsList().find((x) => x.id === id);
+    if (!e) { $('#exam-body').innerHTML = '<div class="lvl1">الاختبار غير موجود.</div>'; return; }
+    const pool = e.bank.slice();
+    const picked = shuffle(pool).slice(0, Math.min(e.perStudent, pool.length));
+    $('#exam-body').innerHTML = '' +
+      '<header class="page-shell"><span class="eyebrow">اختبار المعلم</span><h1>' + esc(e.title) + '</h1>' +
+      '<p class="page-sub">' + esc(e.klass) + ' · ' + picked.length + ' سؤالًا · ' + (e.status === 'live' ? 'مفتوح' : 'مغلق') + '</p></header>' +
+      '<div class="lvl2"><p class="small muted">هذه معاينة كما يراها الطالب: أسئلة عشوائية من بنك الاختبار، بلا شرح أثناء الأداء.</p>' +
+      '<div class="row" style="margin-top:12px"><button class="btn" id="exam-start">ابدأ</button><a class="btn ghost" href="#/exams">رجوع</a></div></div>';
+    const btn = $('#exam-start');
+    if (btn) btn.onclick = () => {
+      const qs = picked.map((q) => ({ id: q.id, q: q.q, opts: q.opts, a: q.a, skill: q.skill || SKILL_ORDER[0], exp: q.exp || 'لا يوجد شرح محفوظ لهذا السؤال.' }));
+      startDrill('اختبار المعلم', qs, e.title);
+    };
   }
 
   /* ================= أكواد الدعوة ================= */
@@ -1347,6 +1656,15 @@
   ensureView('upload-question', 'up-body');
   ensureView('referral', 'ref-body');
   A.renderReferral = renderReferral;
+  ensureView('exam-wizard', 'wiz-body');
+  ensureView('exams', 'exams-body');
+  ensureView('exam', 'exam-body');
+  A.renderExamWizard = renderExamWizard;
+  A.renderExams = renderExams;
+  A.renderExamRun = renderExamRun;
+  if (A.registerModule) A.registerModule({ id: 'exam-wizard', render: renderExamWizard });
+  if (A.registerModule) A.registerModule({ id: 'exams', render: renderExams });
+  if (A.registerModule) A.registerModule({ id: 'exam', render: renderExamRun });
   if (A.registerModule) A.registerModule({ id: 'referral', render: renderReferral });
   A.renderUpload = renderUpload;
   if (A.registerModule) A.registerModule({ id: 'upload-question', render: renderUpload });
