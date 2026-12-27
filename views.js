@@ -1204,6 +1204,93 @@
 
   function wizState() { return WIZ; }
 
+
+  /* ===== قراءة نص PDF عربي =====
+     ملفات PDF العربية تخزّن الحروف بالترتيب البصري وبأشكال العرض (presentation forms).
+     نجمّع القطع في سطور بحسب الموضع الرأسي، ثم نرتّب كل سطر أفقيًا، ونعكسه إن كان عربيًا
+     لنعيده إلى الترتيب المنطقي، ثم نحمي الأرقام واللاتيني من العكس ونطبّع الأشكال. */
+  const AR_RE = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  const LATIN_NUM = /[0-9A-Za-z\u0660-\u0669\u06F0-\u06F9%.,:\/+\-]/;
+
+  function normalizeArabic(s) {
+    let t = String(s || '');
+    t = t.normalize ? t.normalize('NFKC') : t;
+    t = t.replace(/[\u0640]/g, '');                       /* تطويل */
+    t = t.replace(/[\uFE70-\uFEFF]/g, '');                /* بقايا أشكال عرض لم تُطبّع */
+    t = t.replace(/[\u064B-\u065F\u0670]/g, '');          /* تشكيل متناثر من pdf.js */
+    t = t.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ''); /* علامات اتجاه مخفية */
+    return t;
+  }
+
+  function reverseProtectingRuns(line) {
+    const chars = Array.from(line).reverse();
+    const out = [];
+    let i = 0;
+    while (i < chars.length) {
+      if (LATIN_NUM.test(chars[i])) {
+        let j = i;
+        while (j < chars.length && LATIN_NUM.test(chars[j])) j += 1;
+        out.push(chars.slice(i, j).reverse().join(''));
+        i = j;
+      } else { out.push(chars[i]); i += 1; }
+    }
+    return out.join('');
+  }
+
+  const MIRROR = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '«': '»', '»': '«', '<': '>', '>': '<' };
+
+  function pdfPageText(items) {
+    const rows = [];
+    (items || []).forEach((it) => {
+      const str = String(it.str == null ? '' : it.str);
+      if (!str) return;
+      const tr = it.transform || [1, 0, 0, 1, 0, 0];
+      const fs = Math.hypot(tr[0], tr[1]) || 12;
+      const y = tr[5] || 0;
+      const x = tr[4] || 0;
+      let row = rows.find((r) => Math.abs(r.y - y) <= 3);
+      if (!row) { row = { y: y, parts: [] }; rows.push(row); }
+      row.parts.push({ x: x, w: it.width || 0, s: str, fs: fs });
+    });
+    rows.sort((a, b) => b.y - a.y);
+    return rows.map((row) => {
+      const parts = row.parts.slice().sort((a, b) => a.x - b.x);
+      const gaps = [];
+      for (let i = 1; i < parts.length; i++) {
+        const g = parts[i].x - (parts[i - 1].x + parts[i - 1].w);
+        if (g >= 0 && !/\s$/.test(parts[i - 1].s) && !/^\s/.test(parts[i].s)) gaps.push(g);
+      }
+      gaps.sort((a, b) => a - b);
+      const med = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
+      const threshold = Math.max(1.6, med * 2.2);
+      const hasSpaceGlyph = parts.some((pt) => /\s/.test(pt.s));
+      let line = '';
+      let prev = null;
+      parts.forEach((pt) => {
+        if (prev) {
+          const gap = pt.x - (prev.x + prev.w);
+          const spaced = /\s$/.test(prev.s) || /^\s/.test(pt.s);
+          if (!hasSpaceGlyph && !spaced && gap > threshold) line += ' ';
+        }
+        line += pt.s;
+        prev = pt;
+      });
+      const arabic = (line.match(/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
+      const latin = (line.match(/[A-Za-z]/g) || []).length;
+      if (arabic > latin) {
+        line = reverseProtectingRuns(line);
+        line = Array.from(line).map((c) => MIRROR[c] || c).join('');
+      }
+      line = normalizeArabic(line);
+      line = line.replace(/\u061F([0-9\u0660-\u0669\u06F0-\u06F9]+)/g, '$1\u061F');
+      line = line.replace(/^([0-9\u0660-\u0669]+)([^\s.]+)\s*\.\s*/, (m, d, chunk) => d + '. ' + Array.from(chunk).reverse().join('') + ' ');
+      line = line.replace(/^\.\s*([0-9\u0660-\u0669]+)/, '$1.');
+      line = line.replace(/^([0-9\u0660-\u0669]+)\s+([\u0621-\u064A])/, '$1. $2');
+      line = line.replace(/\s+([،؛:.!؟])/g, '$1');
+      return line.replace(/\s{2,}/g, ' ').trim();
+    }).filter(Boolean).join('\n');
+  }
+
   function examsList() {
     const s = st();
     s.exams = s.exams || [];
@@ -1283,6 +1370,11 @@
         '<div class="tiny muted" id="wiz-file-name" style="margin-top:8px">' + (w.fileName ? esc(w.fileName) : 'لم يُختر ملف بعد.') + '</div>' +
         '<div class="wiz-or">أو الصق الأسئلة هنا</div>' +
         '<textarea id="wiz-text" rows="8" style="width:100%;font-size:var(--fs-small);line-height:1.9" placeholder="١. نص السؤال&#10;أ) خيار&#10;ب) خيار&#10;ج) خيار&#10;د) خيار">' + esc(w.rawText) + '</textarea>' +
+        '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">' +
+          '<button class="skill-btn" id="wiz-raw-toggle">النص كما قرأه الملف</button>' +
+          '<button class="skill-btn" id="wiz-flip">اعكس اتجاه النص</button>' +
+        '</div>' +
+        '<div id="wiz-raw" class="notice" style="display:none;margin-top:10px;white-space:pre-wrap;font-size:var(--fs-label);max-height:220px;overflow:auto"></div>' +
         '<div class="row" style="margin-top:12px"><button class="btn" id="wiz-parse">حلّل الأسئلة</button></div>' +
         '<div id="wiz-msg" class="notice" style="display:none;margin-top:12px"></div>' +
       '</div>';
@@ -1368,11 +1460,12 @@
               let done = 0;
               for (let i = 1; i <= pdf.numPages; i++) {
                 pdf.getPage(i).then((pg) => pg.getTextContent()).then((tc) => {
-                  texts[i - 1] = tc.items.map((it) => it.str).join(' ');
+                  texts[i - 1] = pdfPageText(tc.items);
                   done += 1;
                   if (done === pdf.numPages) {
                     const all = texts.join('\n');
                     w.rawText = all;
+                    w.rawOriginal = all;
                     const ta = $('#wiz-text'); if (ta) ta.value = all.slice(0, 20000);
                     w.noTextLayer = all.replace(/\s/g, '').length < 20;
                     msg(w.noTextLayer ? 'هذا الملف لا يحتوي طبقة نص (غالبًا صورة ممسوحة). لا يمكن قراءة الأسئلة منه، ويحتاج OCR. الصق النص يدويًا أو استخدم ملفًا نصيًا.' : 'قُرئ ' + pdf.numPages + ' صفحة، و' + all.replace(/\s/g, '').length + ' حرفًا. راجع النص ثم حلّل الأسئلة.');
@@ -1390,6 +1483,22 @@
       }
     };
 
+    const rawBtn = $('#wiz-raw-toggle');
+    if (rawBtn) rawBtn.onclick = () => {
+      const box = $('#wiz-raw');
+      if (!box) return;
+      const showing = box.style.display !== 'none';
+      if (!showing) { box.textContent = w.rawOriginal || w.rawText || ''; box.style.display = 'block'; rawBtn.textContent = 'أخفِ النص الأصلي'; }
+      else { box.style.display = 'none'; rawBtn.textContent = 'النص كما قرأه الملف'; }
+    };
+    const flipBtn = $('#wiz-flip');
+    if (flipBtn) flipBtn.onclick = () => {
+      const ta = $('#wiz-text');
+      if (!ta) return;
+      ta.value = ta.value.split('\n').map((ln) => Array.from(ln).reverse().join('')).join('\n');
+      w.rawText = ta.value;
+      msg('عُكس اتجاه النص. راجعه ثم حلّل الأسئلة.');
+    };
     const parse = $('#wiz-parse');
     if (parse) parse.onclick = () => {
       const t = ($('#wiz-text').value || '').trim();
