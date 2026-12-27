@@ -79,54 +79,67 @@
     const t = a.timeUsed || 0;
     const timeText = Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60);
 
+    const dial = '<div class="score-dial">' +
+      '<svg class="ring-svg" viewBox="0 0 240 240" role="img" aria-label="درجتك التقديرية">' +
+        '<defs><linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="#7fd6a8"/><stop offset="100%" stop-color="#CFE9D8"/></linearGradient></defs>' +
+        '<circle cx="120" cy="120" r="104" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="14"/>' +
+        '<circle class="ring-progress" cx="120" cy="120" r="104" fill="none" stroke="url(#scoreGrad)" stroke-width="14" stroke-linecap="round"' +
+          ' stroke-dasharray="653.5" stroke-dashoffset="653.5" data-target="' + (653.5 * (1 - Math.max(0, Math.min(100, a.score)) / 100)).toFixed(1) + '"' +
+          ' transform="rotate(-90 120 120)"/>' +
+      '</svg>' +
+      '<div class="score-dial-val"><b>' + a.score + '</b><span>/ 100</span></div>' +
+    '</div>';
+
     const html = '' +
-      '<div class="card score-hero">' +
-        '<div class="chip gold">' + (a.kind === 'quick' ? 'اختبار سريع' : 'اختبار كامل') + ' · ' + (a.reason === 'time' ? 'تم التسليم تلقائيًا بانتهاء الوقت' : 'تم التسليم يدويًا') + '</div>' +
-        '<div class="big" style="margin-top:10px">' + a.score + '<small> / 100</small></div>' +
-        '<div class="cap">درجة تقديرية على مقياس 100 — ليست درجة قياس الرسمية</div>' +
-        '<div class="pill-row">' +
-          '<span class="chip ok">' + a.correct + ' إجابة صحيحة</span>' +
-          '<span class="chip bad">' + (a.total - a.correct) + ' خاطئة أو متروكة</span>' +
-          '<span class="chip grey">الوقت ' + timeText + '</span>' +
+      '<div class="score-hero-card">' +
+        '<div class="chip glass-chip">' + (a.kind === 'quick' ? 'اختبار سريع' : 'اختبار كامل') + ' · ' + (a.reason === 'time' ? 'تسليم تلقائي بانتهاء الوقت' : 'تسليم يدوي') + '</div>' +
+        dial +
+        '<div class="score-cap">درجة تقديرية على مقياس 100 — ليست درجة قياس الرسمية</div>' +
+        '<div class="score-chips">' +
+          '<span class="glass-chip">' + a.correct + ' صحيحة</span>' +
+          '<span class="glass-chip">' + (a.total - a.correct) + ' خاطئة أو متروكة</span>' +
+          '<span class="glass-chip">الوقت ' + timeText + '</span>' +
         '</div>' +
-        '<div class="row" style="margin-top:16px;justify-content:center">' +
-          '<a class="btn sm ghost" href="#/">الرئيسية</a>' +
-          '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a>' +
-          '<a class="btn sm" href="#/mock">اختبار جديد</a>' +
+        '<div class="score-actions">' +
+          '<a class="btn solid-light" href="#/mock">اختبار جديد</a>' +
+          '<a class="btn glass" href="#/mistakes">بنك أخطائي</a>' +
+          '<a class="btn glass" href="#/">الرئيسية</a>' +
         '</div>' +
       '</div>' +
 
-      '<div class="card"><div class="card-head"><h2>أداؤك حسب القسم</h2></div>' + secRows + '</div>' +
+      '<div class="lvl2"><div class="card-head"><h2>أداؤك حسب القسم</h2></div>' + secRows + '</div>' +
 
-      '<h2 class="section-title">نقاط الضعف — مرتّبة من الأضعف</h2>' +
-      '<div class="card">' +
-        (weak.length ? weak.map((w, i) =>
-          '<div class="weak-item">' +
-            '<div class="top"><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span>' +
-            '<b>' + w.s + '</b><span class="chip ' + (w.v < 60 ? 'bad' : 'grey') + '">' + w.v + '٪</span></div>' +
-            '<div class="bar' + barClass(w.v) + '" style="margin-bottom:8px"><i style="width:' + w.v + '%"></i></div>' +
-            '<div class="row"><span class="small muted grow">' + w.c + ' صحيحة من ' + w.t + ' أسئلة</span>' +
-            '<button class="btn sm soft" data-drill="' + esc(w.s) + '">تدرّب على ' + w.s + '</button></div>' +
-          '</div>').join('')
-          : '<div class="small muted">لا توجد بيانات كافية.</div>') +
-      '</div>' +
+      '<h2 class="section-title">نقاط الضعف — من الأضعف</h2>' +
+      (weak.length ? weak.map((w, i) =>
+        '<div class="weak-card lvl2">' +
+          '<span class="weak-accent' + (w.v < 60 ? ' bad' : '') + '"></span>' +
+          '<div class="weak-main">' +
+            '<div class="weak-top"><b>' + w.s + '</b><span class="weak-pct">' + w.v + '<small>٪</small></span></div>' +
+            '<div class="bar' + barClass(w.v) + '"><i style="width:' + w.v + '%"></i></div>' +
+            '<div class="weak-foot"><span class="tiny muted">' + w.c + ' صحيحة من ' + w.t + '</span>' +
+              '<button class="btn sm ghost" data-drill="' + esc(w.s) + '">تدرّب على ' + w.s + '</button></div>' +
+          '</div>' +
+        '</div>').join('')
+        : '<div class="lvl1 small muted">لا توجد بيانات كافية بعد.</div>') +
 
       '<h2 class="section-title">كل المهارات في هذه المحاولة</h2>' +
-      '<div class="card">' +
+      '<div class="lvl2">' +
         rows.slice().sort((x, y) => y.v - x.v).map((r) =>
           '<div class="skill-row"><span class="name">' + r.s + '</span>' +
           '<span class="bar' + barClass(r.v) + '"><i style="width:' + r.v + '%"></i></span>' +
           '<span class="pct">' + r.v + '٪</span></div>').join('') +
       '</div>' +
 
-      '<div class="card"><div class="row"><span class="grow small muted">حُفظت هذه المحاولة باسم «' + esc(a.student) + '» وظهرت في لوحة المعلم.</span>' +
-      (A.mistakeList && A.mistakeList().length ? '<a class="btn sm soft" href="#/mistakes">بنك أخطائي (' + A.mistakeList().length + ')</a>' : '') +
+      '<div class="lvl1"><div class="row"><span class="grow small muted">حُفظت هذه المحاولة باسم «' + esc(a.student) + '» وظهرت في لوحة المعلم.</span>' +
       '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div></div>';
 
     $('#result-body').innerHTML = html;
     $('#result-body').querySelectorAll('[data-drill]').forEach((b) => {
       b.onclick = () => startDrill(b.getAttribute('data-drill'));
     });
+    const rp = $('#result-body .ring-progress');
+    if (rp) setTimeout(() => { rp.style.strokeDashoffset = rp.getAttribute('data-target'); }, 120);
   }
 
   /* ================= التدريب على مهارة ================= */
