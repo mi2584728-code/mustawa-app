@@ -327,7 +327,8 @@
         '<span class="who"><b>' + esc(c.name) + '</b>' + (c.seed ? '' : ' <span class="chip gold">أنت</span>') +
         '<div class="tiny muted">أضعف: ' + (w ? w.s + ' · ' + w.v + '٪' : 'لا بيانات') + '</div></span>' +
         '<span class="ready"><b>' + c.readiness + '</b><span class="bar"><i style="width:' + c.readiness + '%"></i></span>' +
-        '<span class="tiny muted">' + c.attempts + ' محاولة</span></span>' +
+        '<span class="tiny muted">' + c.attempts + ' محاولة</span>' +
+        '<button class="skill-btn" data-parent="' + i + '" style="margin-top:4px">رابط ولي الأمر</button></span>' +
         '</div>';
     }).join('');
 
@@ -405,6 +406,21 @@
       '</div>';
 
     $('#teacher-body').innerHTML = html;
+
+    $('#teacher-body').querySelectorAll('[data-parent]').forEach((b) => {
+      b.onclick = () => {
+        const c = list[Number(b.getAttribute('data-parent'))];
+        if (!c) return;
+        const url = studentReportLink(c);
+        A.openModal('<h3>رابط ولي الأمر — ' + esc(c.name) + '</h3>' +
+          '<p class="small muted">يفتح تقريرًا لهذا الطالب وحده: الجاهزية، المهارات، وأضعف مهارة. لا أسماء أخرى ولا بقية المنصة.</p>' +
+          '<div class="link-box" style="margin-top:10px"><input id="parent-url" type="text" readonly value="' + esc(url) + '"></div>' +
+          '<div class="row" style="margin-top:10px"><button class="btn sm" id="copy-parent">انسخ الرابط</button>' +
+          '<a class="btn sm ghost" href="' + esc(url) + '" target="_blank" rel="noopener">افتحه</a></div>');
+        const cp = $('#copy-parent');
+        if (cp) cp.onclick = (e) => copyText(url, e.currentTarget);
+      };
+    });
 
     renderBank('');
 
@@ -797,6 +813,25 @@
     };
   }
 
+  function buildStudentReport(c) {
+    const per = c.per || {};
+    const rows = SKILL_ORDER.map((sk) => ({ sk: sk, v: per[sk] == null ? -1 : per[sk] })).filter((x) => x.v >= 0);
+    const weakest = rows.slice().sort((a, b) => a.v - b.v)[0];
+    return {
+      k: 's',
+      nm: String(c.name || '').split(' ')[0],
+      r: c.readiness || 0,
+      a: c.attempts || 0,
+      s: SKILL_ORDER.map((sk) => (per[sk] == null ? -1 : per[sk])),
+      w: weakest ? SKILL_ORDER.indexOf(weakest.sk) : -1,
+      t: Date.now()
+    };
+  }
+
+  function studentReportLink(c) {
+    return siteBase() + '#/report/' + b64encode(JSON.stringify(buildStudentReport(c)));
+  }
+
   function reportLink() {
     const payload = b64encode(JSON.stringify(buildClassReport()));
     return siteBase() + '#/report/' + payload;
@@ -818,6 +853,28 @@
     }
   }
 
+  function renderStudentReport(data) {
+    const rows = SKILL_ORDER.map((sk, i) => ({ s: sk, v: data.s && data.s[i] != null ? data.s[i] : -1 })).filter((x) => x.v >= 0).sort((a, b) => b.v - a.v);
+    const weak = rows.slice().sort((a, b) => a.v - b.v)[0];
+    const when = new Date(data.t || Date.now());
+    const stamp = A.fmtDay(when.getTime()) + ' · ' + A.fmtTime(when.getTime());
+    $('#report-body').innerHTML = '' +
+      '<div class="row" style="margin-bottom:10px"><span class="chip gold">تقرير ولي أمر</span><span style="flex:1"></span><span class="tiny muted">' + esc(stamp) + '</span></div>' +
+      '<h1 style="font-size:var(--fs-title)">تقرير الطالب' + (data.nm ? ' — ' + esc(data.nm) : '') + '</h1>' +
+      '<p class="small muted" style="margin-top:4px">ملخص أداء هذا الطالب وحده كما كان لحظة إنشاء الرابط. لا يحتوي بيانات أي طالب آخر، ولا يُظهر بقية المنصة.</p>' +
+      '<div class="grid kpis" style="margin-top:12px">' +
+        '<div class="kpi"><div class="label">الجاهزية الآن</div><div class="value">' + (data.r || 0) + '<small class="kpi-den" dir="ltr">/100</small></div></div>' +
+        '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + (data.a || 0) + '</div></div>' +
+      '</div>' +
+      (rows.length ? '<div class="card" style="margin-top:12px"><div class="card-head"><h2>المهارات</h2></div>' +
+        rows.map((r) => '<div class="skill-row"><span class="name">' + r.s + '</span>' +
+          '<span class="bar' + barClass(r.v) + '"><i style="width:' + r.v + '%"></i></span><span class="pct">' + r.v + '٪</span></div>').join('') +
+        '</div>' : '') +
+      (weak ? '<div class="notice" style="margin-top:12px">أضعف مهارة الآن: <b>' + weak.s + '</b> بمتوسط ' + weak.v + '٪. الخطة المقترحة: تدريب قصير عليها ثم اختبار سريع لقياس التحسن.</div>' : '') +
+      '<p class="tiny muted" style="margin-top:12px">الأرقام تقديرية من نشاط الطالب داخل المنصة، وليست درجة رسمية من هيئة تقويم التعليم والتدريب. هذا الرابط ثابت: يعرض ما كان وقت إنشائه.</p>' +
+      '<div class="row" style="margin-top:12px"><a class="btn ghost" href="#/welcome">عن المنصة</a></div>';
+  }
+
   function renderReport(arg) {
     ensureReportView();
     let data = null;
@@ -826,6 +883,7 @@
       $('#report-body').innerHTML = '<div class="card"><b>الرابط غير صالح.</b><div class="small muted">اطلب من المعلم إرسال رابط التقرير مرة أخرى.</div></div>';
       return;
     }
+    if (data.k === 's') { renderStudentReport(data); return; }
     const rows = SKILL_ORDER.map((s, i) => ({ s: s, v: data.s && data.s[i] != null ? data.s[i] : -1 })).filter((x) => x.v >= 0).sort((a, b) => a.v - b.v);
     const weakest = data.w >= 0 ? SKILL_ORDER[data.w] : (rows[0] ? rows[0].s : null);
     const when = new Date(data.t || Date.now());
