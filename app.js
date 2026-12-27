@@ -119,7 +119,27 @@
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* وضع التصفح الخاص */ }
   }
 
-  const bank = () => QUESTIONS.concat(state.custom || []);
+  /* توزيع الإجابة الصحيحة على الخيارات: البنك كُتب وكل إجاباته في الخيار الأول،
+     فنعيد ترتيب خيارات كل سؤال بشكل ثابت بحسب معرّفه حتى تتوزع أ/ب/ج/د. */
+  const OPT_PATTERN = [1, 3, 0, 2, 2, 0, 3, 1];
+  function rotateOpts(q, i) {
+    const k = OPT_PATTERN[(i || 0) % OPT_PATTERN.length];
+    if (!k) return q;
+    const opts = q.opts.slice(k).concat(q.opts.slice(0, k));
+    return Object.assign({}, q, { opts: opts, a: (q.a - k + 4) % 4 });
+  }
+
+  let BANK_CACHE = null;
+  let BANK_KEY = '';
+  const bank = () => {
+    const custom = state.custom || [];
+    const key = custom.length + ':' + (custom[custom.length - 1] ? custom[custom.length - 1].id : '');
+    if (!BANK_CACHE || BANK_KEY !== key) {
+      BANK_CACHE = QUESTIONS.concat(custom).map((q, i) => rotateOpts(q, i));
+      BANK_KEY = key;
+    }
+    return BANK_CACHE;
+  };
 
   /* ================= أدوات مساعدة ================= */
   function seededRandom(seedStr) {
