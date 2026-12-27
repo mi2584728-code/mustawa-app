@@ -2,6 +2,16 @@
 (function () {
   'use strict';
 
+  /* تحميل Cairo للعناوين والأرقام (بدون تعديل index.html) */
+  (function loadCairo() {
+    if (document.querySelector('link[data-cairo]')) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.setAttribute('data-cairo', '1');
+    l.href = 'https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&display=swap';
+    document.head.appendChild(l);
+  })();
+
   const A = window.QDApp;
   const $ = (s) => document.querySelector(s);
   const esc = A.esc;
