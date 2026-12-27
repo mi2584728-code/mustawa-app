@@ -1,4 +1,4 @@
-/* منصة «مستوى» — صفحة الواجهة (Landing) وصفحة الدخول، مع حركة وانتقالات. */
+/* منصة «رسوخ» — صفحة الواجهة (Landing) وصفحة الدخول، مع حركة وانتقالات. */
 (function () {
   'use strict';
 
@@ -279,7 +279,7 @@
           '</div>' +
           '<div class="browser">' +
             '<div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>' +
-              '<span class="browser-url">mustawa.app/teacher</span></div>' +
+              '<span class="browser-url">rusookh.sa/teacher</span></div>' +
             '<div class="browser-body">' +
               '<div class="bp-head"><b>الصف: ثالث ثانوي — أ</b><span class="chip">9 طلاب</span></div>' +
               [['نورة القحطاني', 92, 'التناظر'], ['عبدالله الحربي', 84, 'الخطأ السياقي'], ['فيصل العتيبي', 71, 'الهندسة'], ['سارة الدوسري', 58, 'الجبر']].map((r, i) =>
@@ -374,13 +374,13 @@
 
         '<footer class="land2-footer">' +
           '<div class="foot-inner">' +
-            '<div class="foot-brand"><span class="logo-mark">م</span><div><b>مستوى</b><small>تدريب القدرات</small></div>' +
+            '<div class="foot-brand"><span class="logo-mark">ر</span><div><b>رسوخ</b><small>تدريب القدرات</small></div>' +
               '<p class="tiny">منصة تدريب على اختبار القدرات العام، بأسئلة أصلية وشرح عربي لكل سؤال.</p></div>' +
             '<div class="foot-col"><b>المنصة</b><a href="#/mock">اختبار تجريبي</a><a href="#/plan">خطتي اليومية</a><a href="#/mistakes">بنك أخطائي</a></div>' +
             '<div class="foot-col"><b>للمعلم</b><a href="#/teacher">لوحة المعلم</a><a href="#/school">لوحة المركز</a><a href="#/live">الحصة المباشرة</a></div>' +
             '<div class="foot-col"><b>الاشتراك</b><a href="#/pricing">الأسعار</a><a href="#/referral">أكواد الدعوة</a><a href="#/enter">تجربة مجانية</a></div>' +
           '</div>' +
-          '<div class="foot-base"><span>© 2026 مستوى — نسخة تجريبية للعرض.</span><span>الدرجات تقديرية وليست درجات قياس الرسمية.</span></div>' +
+          '<div class="foot-base"><span>© 2026 رسوخ — نسخة تجريبية للعرض.</span><span>الدرجات تقديرية وليست درجات قياس الرسمية.</span></div>' +
         '</footer>' +
       '</section>';
 
@@ -397,8 +397,8 @@
     const st = A.state();
     const accounts = A.ACCOUNTS || {};
     const cards = [
-      { key: 'teacher@mustawa.sa', label: 'حساب المعلم', role: 'المدرس' },
-      { key: 'student@mustawa.sa', label: 'حساب الطالب', role: 'الطالب' }
+      { key: 'teacher@rusookh.sa', label: 'حساب المعلم', role: 'المدرس' },
+      { key: 'student@rusookh.sa', label: 'حساب الطالب', role: 'الطالب' }
     ].filter((c) => accounts[c.key]).map((c) =>
       '<button type="button" class="demo-acc" data-email="' + c.key + '" data-pass="' + accounts[c.key].password + '">' +
         '<span class="demo-role">' + c.label + '</span>' +
@@ -410,7 +410,7 @@
     $('#enter-body').innerHTML = '' +
       '<section class="enter2">' +
         '<aside class="enter2-side">' +
-          '<div class="enter2-brand"><span class="logo-mark">م</span><span><b>مستوى</b><small>تدريب القدرات</small></span></div>' +
+          '<div class="enter2-brand"><span class="logo-mark">ر</span><span><b>رسوخ</b><small>تدريب القدرات</small></span></div>' +
           '<div class="enter2-dial">' + ringSvg(180, 68, { label: 'متوسط جاهزية طلاب المركز' }) +
             '<div class="enter2-dial-val"><b>68</b></div>' +
           '</div>' +
@@ -423,7 +423,7 @@
           '<p class="small muted">حساب المعلم يفتح لوحة الصف والمركز، وحساب الطالب يفتح الاختبار والتدريب.</p>' +
           '<form id="login-form" novalidate>' +
             '<label class="field"><span>البريد الإلكتروني</span>' +
-              '<input id="login-email" type="email" dir="ltr" autocomplete="username" placeholder="name@mustawa.sa" value="' + esc(st.lastEmail || '') + '"></label>' +
+              '<input id="login-email" type="email" dir="ltr" autocomplete="username" placeholder="name@rusookh.sa" value="' + esc(st.lastEmail || '') + '"></label>' +
             '<label class="field"><span>كلمة المرور</span>' +
               '<input id="login-pass" type="password" dir="ltr" autocomplete="current-password" required placeholder="••••••••"></label>' +
             '<div class="login-error" id="login-error" role="alert"></div>' +
