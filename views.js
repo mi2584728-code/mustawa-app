@@ -323,12 +323,16 @@
     const sessions = (st().sessions || []).slice().sort((a, b) => a.start - b.start);
 
     const html = '' +
-      '<div class="card">' +
-        '<div class="row"><div class="grow"><h1 style="font-size:var(--fs-heading)">لوحة المعلم</h1>' +
-        '<div class="small muted">أ. عبدالرحمن الزهراني · القدرات</div></div>' +
-        '<span class="badge-demo">بيانات تجريبية</span></div>' +
-        '<div class="row" style="margin-top:8px"><a class="btn sm soft" href="#/school">لوحة المركز</a><a class="btn sm soft" href="#/daily-question">سؤال اليوم على تيليجرام</a></div>' +
-      '</div>' +
+      '<header class="page-shell">' +
+        '<span class="eyebrow">لوحة المعلم</span>' +
+        '<h1>صفّك اليوم</h1>' +
+        '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + list.length + ' طالبًا · بيانات تجريبية للعرض</p>' +
+        '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">' +
+          '<a class="btn sm soft" href="#/school">لوحة المركز</a>' +
+          '<a class="btn sm soft" href="#/daily-question">سؤال اليوم</a>' +
+          '<a class="btn sm ghost" href="#/upload-question">سؤال من صورة</a>' +
+        '</div>' +
+      '</header>' +
 
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + list.length + '</div></div>' +
