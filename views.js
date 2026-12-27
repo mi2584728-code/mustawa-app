@@ -1066,7 +1066,7 @@
       '<p class="small muted" style="margin-top:4px">صوّر سؤالًا من ملزمة أو ارفع PDF، أكّد النص، وأضفه إلى بنكك مع شرح عربي — ثم تدرّب عليه.</p>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>١. الملف</h2></div>' +
         '<input id="up-file" type="file" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">' +
-        '<label for="up-file" class="btn sm soft" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer"><span>⇧</span><span>اختر صورة أو ملف PDF</span></label>' +
+        '<label for="up-file" class="btn sm soft" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">' + icon('upload') + '<span>اختر صورة أو ملف PDF</span></label>' +
         '<div id="up-file-name" class="small muted" style="margin-top:8px">لم يُختر ملف بعد.</div>' +
         '<div id="up-preview" style="margin-top:8px"></div>' +
         '<div class="notice" style="margin-top:10px">في النسخة التجريبية لا يوجد محرّك قراءة نص (OCR) على الخادم، لذلك تُعرض الصورة للمراجعة ويُلصق النص أو يُكتب في الخطوة التالية. النسخة الكاملة تقرأ النص من الصورة تلقائيًا ثم تعرضه للتأكيد بنفس هذه الشاشة.</div>' +
