@@ -336,7 +336,7 @@
       '<header class="page-shell">' +
         '<span class="eyebrow">لوحة المعلم</span>' +
         '<h1>صفّك اليوم</h1>' +
-        '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + list.length + ' طالبًا · بيانات تجريبية للعرض</p>' +
+        '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + arN(list.length, S_FORMS) + ' · بيانات تجريبية للعرض</p>' +
         '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">' +
           '<a class="btn sm" href="#/exam-wizard">اختبار جديد</a>' +
           '<a class="btn sm soft" href="#/exams">اختباراتي</a>' +
@@ -394,7 +394,7 @@
       '</div>' +
 
       '<div class="card">' +
-        '<div class="card-head"><h2>بنك الأسئلة</h2><span class="spacer"></span><span class="chip">' + bankList.length + ' سؤالًا</span><button class="btn sm" id="add-q">إضافة سؤال</button></div>' +
+        '<div class="card-head"><h2>بنك الأسئلة</h2><span class="spacer"></span><span class="chip">' + arN(bankList.length, Q_FORMS) + '</span><button class="btn sm" id="add-q">إضافة سؤال</button></div>' +
         '<div class="row" style="gap:6px;margin-bottom:6px" id="bank-filter">' +
           '<button class="skill-btn" data-filter="">الكل</button>' +
           SKILL_ORDER.map((s) => '<button class="skill-btn" data-filter="' + esc(s) + '">' + s + '</button>').join('') +
@@ -1562,8 +1562,8 @@
         '<div class="progress-line"><i style="width:' + ((EXAM.idx + 1) / EXAM.qs.length * 100) + '%"></i></div>' +
         '<div class="q-card"><div class="q-meta"><span class="chip grey">سؤال ' + (EXAM.idx + 1) + ' من ' + EXAM.qs.length + '</span></div>' +
           '<div class="q-text">' + esc(q.q) + '</div>' +
-          '<div class="opts" id="exam-opts">' + order.map((o) =>
-            '<button class="opt' + (picked === o.j ? ' selected' : '') + '" data-opt="' + o.j + '"><span class="k">' + LETTERS[o.j] + '</span><span>' + esc(o.o) + '</span></button>').join('') + '</div>' +
+          '<div class="opts" id="exam-opts">' + order.map((o, pos) =>
+            '<button class="opt' + (picked === o.j ? ' selected' : '') + '" data-opt="' + o.j + '"><span class="k">' + LETTERS[pos] + '</span><span>' + esc(o.o) + '</span></button>').join('') + '</div>' +
           '<div class="test-actions"><button class="btn ghost" id="exam-exit">خروج</button>' +
             '<button class="btn" id="exam-next">' + (EXAM.idx === EXAM.qs.length - 1 ? 'تسليم الاختبار' : 'التالي') + '</button></div>' +
         '</div>' +
