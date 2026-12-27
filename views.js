@@ -386,10 +386,12 @@
     const demo = list.filter((c) => c.seed);
     const basis = real.length ? real : demo;
     const skills = classSkills(basis);
-    const avgReady = basis.length ? Math.round(basis.reduce((n, c) => n + c.readiness, 0) / basis.length) : 0;
+    /* الأرقام الكبيرة من الطلاب الحقيقيين فقط؛ لا تُخلط ببيانات العرض أبدًا. */
+    const avgReady = real.length ? Math.round(real.reduce((n, c) => n + c.readiness, 0) / real.length) : null;
     const demoAvg = demo.length ? Math.round(demo.reduce((n, c) => n + c.readiness, 0) / demo.length) : 0;
     const skillCounts = classCounts(basis);
-    const weakest = weakestOf(skills, skillCounts);
+    const weakest = real.length ? weakestOf(classSkills(real), classCounts(real)) : null;
+    const demoWeakest = demo.length ? weakestOf(classSkills(demo), classCounts(demo)) : null;
     const totalAttempts = real.reduce((n, c) => n + c.attempts, 0);
     const demoAttempts = demo.reduce((n, c) => n + c.attempts, 0);
     const myName = String(st().student || '').trim();
@@ -431,25 +433,29 @@
           '<a class="btn sm soft" href="#/daily-question">سؤال اليوم</a>' +
           '<a class="btn sm ghost" href="#/upload-question">سؤال من صورة</a>' +
           '<a class="btn sm ghost" href="#/worksheet">ورقة عمل للطباعة</a>' +
+          '<button class="btn sm ghost" id="seed-demo">عبّئ بيانات العرض</button>' +
         '</div>' +
       '</header>' +
 
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + real.length + '</div>' +
           (demo.length ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5"><span dir="ltr">+' + demo.length + '</span> طلاب للعرض</div>' : '') + '</div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small class="kpi-den" dir="ltr">/100</small></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + (avgReady == null ? '—' : avgReady) + (avgReady == null ? '' : '<small class="kpi-den" dir="ltr">/100</small>') + '</div>' +
           (demo.length ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">للعرض <span dir="ltr">' + demoAvg + '/100</span></div>' : '') +
-          '<div class="tiny muted" style="margin-top:2px;line-height:1.5">من درجة آخر ٣ محاولات لكل طالب</div></div>' +
+          '<div class="tiny muted" style="margin-top:2px;line-height:1.5">' + (avgReady == null ? 'لا محاولات حقيقية بعد' : 'من درجة آخر ٣ محاولات لكل طالب') + '</div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div>' +
           (demoAttempts ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5"><span dir="ltr">+' + demoAttempts + '</span> للعرض</div>' : '') + '</div>' +
         '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest ? weakest.s : '—') + '</div>' +
-          (weakest ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">' + (real.length ? '' : 'من بيانات العرض') + (weakest.t ? (real.length ? fromQ(weakest.t) : ' · ' + fromQ(weakest.t)) : '') + '</div>' : '') + '</div>' +
+          (weakest
+            ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">' + (weakest.t ? fromQ(weakest.t) : '') + '</div>'
+            : '<div class="tiny muted" style="margin-top:3px;line-height:1.5">' + (demoWeakest ? 'بيانات العرض: ' + demoWeakest.s : 'لا محاولات حقيقية بعد') + '</div>') + '</div>' +
       '</div>' +
 
       '<div class="card" style="margin-top:12px">' +
         '<div class="card-head"><h2>الطلاب مرتّبين بالجاهزية</h2><span class="spacer"></span><span class="chip grey">تحديث لحظي</span></div>' +
         '<div class="student-list">' + rows + '</div>' +
         '<div class="tiny muted" style="margin-top:8px">كل اختبار يسجّله الطالب في المتصفح يظهر هنا مباشرة. البيانات المحفوظة على المتصفح فقط في هذه النسخة.</div>' +
+        '<div class="notice" style="margin-top:10px">زر «عبّئ بيانات العرض» يملأ الصف بطلاب تجريبيين معلَّمين «عرض» فقط — لا يُنشئ طلابًا حقيقيين، ولا يدخلون في الأرقام الكبيرة. استخدمه قبل عرض على متصفح جديد.</div>' +
       '</div>' +
 
       '<div class="card">' +
@@ -460,7 +466,7 @@
       '</div>' +
 
       '<div class="card">' +
-        '<div class="card-head"><h2>متوسط الصف حسب المهارة</h2></div>' +
+        '<div class="card-head"><h2>متوسط الصف حسب المهارة</h2><span class="spacer"></span>' + (real.length ? '' : '<span class="chip grey">بيانات العرض</span>') + '</div>' +
         skillBars +
         (weakest ? '<div class="notice" style="margin-top:10px">أضعف مهارة في الصف الآن: <b>' + weakest.s + '</b> بمتوسط ' + weakest.v + '٪' + (weakest.t ? ' ' + fromQ(weakest.t) : '') + '. اقتراح: حصة مباشرة قصيرة عليها ثم تدريب موجّه لكل طالب.</div>' : '') +
       '</div>' +
@@ -496,6 +502,14 @@
       '</div>';
 
     $('#teacher-body').innerHTML = html;
+
+    const seedBtn = $('#teacher-body #seed-demo');
+    if (seedBtn) seedBtn.onclick = () => {
+      st().cohort = A.cohortSeed();
+      A.persist();
+      renderTeacher();
+      window.scrollTo(0, 0);
+    };
 
     $('#teacher-body').querySelectorAll('[data-parent]').forEach((b) => {
       b.onclick = () => {
