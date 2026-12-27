@@ -209,7 +209,7 @@
     'student@mustawa.sa': { password: 'mustawa123', role: 'student', name: 'عبدالله الحربي' }
   };
   const PUBLIC_VIEWS = ['welcome', 'enter', 'report'];
-  const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill', 'exam', 'daily-question', 'referral'];
+  const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill', 'exam', 'daily-question', 'referral', 'placement'];
   const STUDENT_BLOCKED = ['teacher', 'school', 'exam-wizard', 'exams', 'upload-question'];
 
   function signIn(email, password) {
@@ -522,9 +522,10 @@
         '<p class="pred-empty">تظهر بعد أول اختبار أو تدريب. نقدّرها من نتائجك في المنصة، لا من اختبار رسمي.</p>' +
         '<a class="btn sm" href="#/mock">ابدأ اختبارًا قصيرًا</a></section>';
     }
-    return '<section class="pred"><div class="pred-head"><span class="eyebrow">تقدير</span><h2>درجتك المتوقعة</h2></div>' +
+    return '<section class="pred"><div class="pred-head"><span class="eyebrow">تقدير</span><h2>درجتك المتوقعة يوم الاختبار</h2></div>' +
+      '<p class="pred-sub">الجاهزية أعلاه تقيس إتقانك اليوم؛ هذا الرقم يترجمه إلى نتيجة متوقعة على مقياس 100.</p>' +
       '<div class="pred-row"><div class="pred-num"><b>' + p.value + '</b><span dir="ltr">/100</span></div>' +
-        '<div class="pred-side"><span class="chip">النطاق ' + p.lo + '–' + p.hi + '</span>' +
+        '<div class="pred-side"><span class="chip">النطاق <span dir="ltr">' + p.lo + '-' + p.hi + '</span></span>' +
         '<div class="tiny muted">من ' + arN(p.attempts, { one: 'محاولة واحدة', two: 'محاولتين', few: 'محاولات', many: 'محاولة' }) +
           (p.drills ? ' و' + arN(p.drills, { one: 'تدريب واحد', two: 'تدريبين', few: 'تدريبات', many: 'تدريبًا' }) : '') +
           (p.runs ? ' و' + arN(p.runs, { one: 'اختبار معلم', two: 'اختبارَي معلم', few: 'اختبارات معلم', many: 'اختبار معلم' }) : '') + '.</div></div></div>' +
@@ -539,7 +540,7 @@
     return '<div class="ring"><svg width="96" height="96" viewBox="0 0 96 96">' +
       '<circle cx="48" cy="48" r="40" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8"/>' +
       '<circle cx="48" cy="48" r="40" fill="none" stroke="#7fd7bd" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + off + '"/>' +
-      '</svg><div class="ring-label"><div><b>' + (pctValue == null ? '—' : val) + '</b><span>الجاهزية</span></div></div></div>';
+      '</svg><div class="ring-label"><div><b>' + (pctValue == null ? '—' : val) + '</b><span>جاهزيتك الآن</span></div></div></div>';
   }
 
   function renderHome() {
@@ -600,6 +601,7 @@
 
       '<div class="quick-actions">' +
         '<a class="qa" href="#/mock"><span class="ico">' + ic('target') + '</span><b>اختبار تجريبي</b><span>120 سؤالًا في 125 دقيقة، بخمسة أقسام وتحليل بعد التسليم.</span></a>' +
+        '<a class="qa" href="#/placement"><span class="ico">' + ic('grid') + '</span><b>تحديد المستوى</b><span>' + (state.level ? 'مستواك الحالي: ' + (state.level === 1 ? 'أساسي' : state.level === 2 ? 'متوسط' : 'متقدم') + '. أعد الاختبار متى شئت.' : '15 سؤالًا في 15 دقيقة تحدد نقطة بدايتك.') + '</span></a>' +
         '<button class="qa" id="qa-drill"><span class="ico">' + ic('loop') + '</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
         '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">' + ic('calendar') + '</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
         '<a class="qa qa-wide" href="#/plan"><span class="ico">' + ic('grid') + '</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
