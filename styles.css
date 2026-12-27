@@ -1406,3 +1406,20 @@ body.testing main { padding-bottom: 24px !important; }
 .kpi .value { display: flex; align-items: baseline; gap: 2px; line-height: 1.05; }
 .kpi .value .kpi-den { font-size: calc(var(--fs-small) * 1); font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .demo-line { margin-top: 8px; font-size: var(--fs-label); color: var(--muted); background: var(--canvas-2, #F4EFE4); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; display: inline-block; }
+
+/* تنبيه لوني هادئ: نقص إجابة صحيحة */
+.chip.warn { background: #FBF0DC; color: #8A5A12; }
+
+/* بطاقة الدرجة المتوقعة */
+.pred { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; margin-top: 12px; }
+.pred-head { display: flex; align-items: baseline; gap: 8px; }
+.pred-head h2 { font-size: var(--fs-heading); font-weight: 800; margin: 0; }
+.pred-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
+.pred-num { display: flex; align-items: baseline; gap: 2px; }
+.pred-num b { font-family: var(--font-display); font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+.pred-num span { font-size: var(--fs-small); color: var(--muted); font-weight: 700; }
+.pred-side { display: grid; gap: 6px; }
+.pred-bar { position: relative; height: 8px; border-radius: 999px; background: #EDF1EE; margin-top: 12px; overflow: hidden; }
+.pred-bar i { position: absolute; top: 0; bottom: 0; background: var(--brand); border-radius: 999px; }
+.pred-note { margin: 8px 0 0; font-size: var(--fs-label); color: var(--muted); }
+.pred-empty { margin: 8px 0 12px; font-size: var(--fs-small); color: var(--muted); }
