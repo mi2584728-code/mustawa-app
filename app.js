@@ -534,6 +534,13 @@
     return { value: value, lo: Math.max(0, value - margin), hi: Math.min(100, value + margin), attempts: attempts.length, drills: drills.length, runs: runs.length };
   }
 
+  function duePhrase(n) {
+    if (n === 1) return 'سؤال واحد مستحق اليوم للمراجعة.';
+    if (n === 2) return 'سؤالان مستحقان اليوم للمراجعة.';
+    if (n >= 3 && n <= 10) return n + ' أسئلة مستحقة اليوم للمراجعة.';
+    return n + ' سؤالًا مستحقًا اليوم للمراجعة.';
+  }
+
   function predCard() {
     const p = predictedOf();
     if (!p) {
@@ -625,7 +632,7 @@
         '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">' + ic('calendar') + '</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
         '<a class="qa qa-wide" href="#/plan"><span class="ico">' + ic('grid') + '</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
         '<a class="qa qa-wide" href="#/daily-question"><span class="ico">' + ic('bell') + '</span><b>سؤال اليوم</b><span>سؤال واحد كل صباح على قناة الصف، مع الشرح هنا مباشرة.</span></a>' +
-        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('bookmark') + '</span><b>بنك أخطائي</b><span>' + (mistakeDue().length ? arN(mistakeDue().length, Q_FORMS) + ' مستحقة اليوم للمراجعة.' : (mistakeList().length ? 'لا شيء مستحق اليوم — ' + arN(mistakeList().length, Q_FORMS) + ' في البنك.' : 'الأسئلة التي تخطئ فيها تُجمع هنا وتعود على فواصل متزايدة.')) + '</span></a>' +
+        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('bookmark') + '</span><b>بنك أخطائي</b><span>' + (mistakeDue().length ? duePhrase(mistakeDue().length) : (mistakeList().length ? 'لا شيء مستحق اليوم — ' + arN(mistakeList().length, Q_FORMS) + ' في البنك.' : 'الأسئلة التي تخطئ فيها تُجمع هنا وتعود على فواصل متزايدة.')) + '</span></a>' +
       '</div>' +
 
       (attempts.length ? '<div class="grid two" style="margin-top:12px">' +
