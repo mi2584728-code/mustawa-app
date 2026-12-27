@@ -810,6 +810,12 @@
     sec.innerHTML = '<div id="report-body"></div>';
     const main = document.querySelector('main');
     if (main) main.appendChild(sec);
+    /* الشاشة أُنشئت أثناء نفس المسار: لا تتركها مخفية */
+    const routeNow = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+    if (routeNow === id) {
+      document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+      sec.classList.add('active');
+    }
   }
 
   function renderReport(arg) {
