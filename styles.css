@@ -1272,3 +1272,23 @@ h1, .land2-text h1, .final-inner h2, .score-hero .big { font-weight: 800; }
   .score-hero-card { padding: 36px 32px 32px; }
   .score-dial, .score-dial .ring-svg { width: 240px; height: 240px; }
 }
+
+/* ---------- صفوف الخيارات في الاختبار: 56px، شارة دائرية، حالة واضحة ---------- */
+.opt {
+  min-height: 56px; border-radius: var(--r-control); border: 1px solid var(--line);
+  gap: 12px; padding: 10px 14px; font-size: var(--fs-body); font-weight: 500;
+  transition: border-color 140ms var(--ease), background 140ms var(--ease), transform 60ms var(--ease);
+}
+.opt:active { transform: scale(.995); }
+.opt .k, .opt .key {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%;
+  background: var(--brand-soft); color: var(--brand);
+  display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label);
+}
+.opt.selected { border-color: var(--brand); background: var(--brand-soft); }
+.opt.selected .k, .opt.selected .key { background: var(--brand); color: #fff; }
+.opt.correct { border-color: #9fd0b7; background: #eaf7f0; }
+.opt.correct .k, .opt.correct .key { background: var(--brand); color: #fff; }
+.opt.wrong { border-color: #f0bdb8; background: var(--bad-soft); }
+.opt.wrong .k, .opt.wrong .key { background: var(--bad); color: #fff; }
+.opt:focus-visible { outline: none; box-shadow: var(--glow); border-color: var(--brand); }
