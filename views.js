@@ -1996,16 +1996,16 @@
 
     $('#mistakes-body').innerHTML = '' +
       '<h1 style="font-size:var(--fs-title)">بنك الأخطاء</h1>' +
-      '<p class="small muted" style="margin-top:4px">كل سؤال أخطأت فيه يعود إليك على فواصل متزايدة — بعد يوم، ثم ثلاثة، ثم سبعة — ويخرج من البنك بعد أن تثبت إتقانه.</p>' +
+      '<p class="small muted" style="margin-top:4px">كل سؤال أخطأت فيه يعود إليك على أربعة فواصل متزايدة — بعد يوم، ثم 3 أيام، ثم 7 أيام، ثم 16 يومًا — ويخرج من البنك بعد أربع مراجعات ناجحة.</p>' +
       (list.length
         ? '<div class="card" style="margin-top:12px"><div class="row" style="flex-wrap:wrap;gap:10px"><div class="grow">' +
             '<b>' + arN(list.length, Q_FORMS) + ' في البنك</b>' +
             '<div class="row" style="margin-top:6px;gap:5px">' + (due.length ? '<span class="chip warn">' + arN(due.length, Q_FORMS) + ' مستحق اليوم</span>' : '<span class="chip ok">لا شيء مستحق اليوم</span>') + chips + '</div></div>' +
             (due.length ? '<button class="btn" id="drill-mistakes">راجع المستحق (' + due.length + ')</button>' : '<button class="btn ghost" id="drill-mistakes">تدرّب على الكل</button>') + '</div></div>'
-        : '<div class="card" style="margin-top:12px"><b>البنك فاضٍ.</b><div class="small muted">كل إجابة صحيحة تُخرج سؤالها من البنك بعد ثلاث مراجعات ناجحة. ابدأ اختبارًا ليظهر هنا ما يحتاج مراجعة.</div><a class="btn sm" style="margin-top:10px" href="#/mock">ابدأ اختبارًا</a></div>') +
+        : '<div class="card" style="margin-top:12px"><b>البنك فاضٍ.</b><div class="small muted">كل إجابة صحيحة تُخرج سؤالها من البنك بعد أربع مراجعات ناجحة. ابدأ اختبارًا ليظهر هنا ما يحتاج مراجعة.</div><a class="btn sm" style="margin-top:10px" href="#/mock">ابدأ اختبارًا</a></div>') +
       (list.length ? '<h2 class="section-title">الأسئلة</h2>' + list.map((x) =>
         '<div class="card" style="margin-bottom:10px"><div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip">' + x.q.skill + '</span>' +
-        '<span class="chip grey">المراجعة ' + Math.min(3, Math.max(0, (x.box || 1) - 1)) + ' من 3</span>' +
+        '<span class="chip grey">المراجعة ' + Math.min(4, Math.max(0, (x.box || 1) - 1)) + ' من 4</span>' +
         '<span class="chip' + (x.due <= Date.now() ? ' warn' : '') + '">' + dayText(x.due) + '</span></div>' +
         '<div class="q-text" style="font-size:var(--fs-small);margin-top:8px">' + esc(x.q.q.length > 150 ? x.q.q.slice(0, 150) + '…' : x.q.q) + '</div>' +
         '<div class="small muted" style="margin-top:6px">الإجابة الصحيحة: ' + esc(x.q.opts[x.q.a]) + '</div></div>').join('') : '');
