@@ -19,38 +19,222 @@
     { n: '3', t: 'اعرف ضعفك', d: 'تحليل بالمهارة، ثم تدريب موجّه على الأضعف.' }
   ];
 
+  const STATS = [
+    { v: 66, l: 'سؤالًا موسومًا بمهارته' },
+    { v: 8, l: 'مهارات فرعية' },
+    { v: 40, l: 'سؤالًا في الاختبار' },
+    { v: 100, l: 'درجة تقديرية' }
+  ];
+
+  /* ============ الحلقة (نفس الحلقة في المؤقت وفي لوحة الجاهزية) ============ */
+  function ringSvg(size, value, opts) {
+    const o = opts || {};
+    const r = size / 2 - 14;
+    const c = 2 * Math.PI * r;
+    const v = Math.max(0, Math.min(100, value == null ? 0 : value));
+    const off = c * (1 - v / 100);
+    return '<svg class="ring-svg' + (o.cls ? ' ' + o.cls : '') + '" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="' + (o.label || '') + '">' +
+      '<defs><linearGradient id="ringGrad' + size + '" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0%" stop-color="#12a184"/><stop offset="100%" stop-color="#a9f0d8"/>' +
+      '</linearGradient></defs>' +
+      '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="14"/>' +
+      '<circle class="ring-progress" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="url(#ringGrad' + size + ')" stroke-width="14" stroke-linecap="round"' +
+        ' stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + c.toFixed(1) + '" data-target="' + off.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/>' +
+      '</svg>';
+  }
+
+  /* ============ المشهد: طالب داخل اختبار موقوت ============ */
+  function sceneSvg() {
+    let paper = '';
+    const rows = 6;
+    for (let r = 0; r < rows; r++) {
+      const y = 96 + r * 26;
+      paper += '<rect x="18" y="' + y + '" width="86" height="3" rx="1.5" fill="#0b2a24" opacity=".28"/>';
+      for (let b = 0; b < 4; b++) {
+        paper += '<circle class="bub b' + r + '" cx="' + (18 + b * 24) + '" cy="' + (y + 14) + '" r="6" fill="none" stroke="#0b2a24" stroke-opacity=".35" stroke-width="1.6"/>';
+      }
+    }
+    let motes = '';
+    for (let i = 0; i < 9; i++) {
+      const x = 40 + (i * 53) % 460;
+      const y = 60 + (i * 97) % 300;
+      motes += '<circle class="mote m' + (i % 5) + '" cx="' + x + '" cy="' + y + '" r="3" fill="#ffffff" opacity=".3"/>';
+    }
+    return '' +
+      '<svg class="scene" id="scene" viewBox="0 0 520 420" role="img" aria-label="طالب داخل اختبار موقوت، مؤقت على الطاولة">' +
+        '<defs>' +
+          '<linearGradient id="roomGrad" x1="1" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#0d4a40"/><stop offset="55%" stop-color="#0a3a32"/><stop offset="100%" stop-color="#06201c"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="headGlow" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="0%" stop-color="#a9f0d8" stop-opacity=".28"/><stop offset="100%" stop-color="#a9f0d8" stop-opacity="0"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="deskGrad" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#0f5749"/><stop offset="100%" stop-color="#072a24"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<rect width="520" height="420" fill="url(#roomGrad)"/>' +
+        '<circle cx="230" cy="150" r="130" fill="url(#headGlow)"/>' +
+        '<circle cx="230" cy="150" r="150" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>' +
+        '<circle cx="230" cy="150" r="200" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="1"/>' +
+        '<circle cx="230" cy="150" r="250" fill="none" stroke="rgba(255,255,255,.02)" stroke-width="1"/>' +
+        motes +
+        /* الطالب: ظهر وكتف ورأس بلا تفاصيل */
+        '<path d="M196 300c0-42 24-70 60-70s60 28 60 70z" fill="#04211c"/>' +
+        '<circle cx="256" cy="192" r="36" fill="#04211c"/>' +
+        '<path d="M220 192c0-20 16-36 36-36s36 16 36 36c0-6-15-13-36-13s-36 7-36 13z" fill="#031a16"/>' +
+        '<path d="M206 266c-18 10-28 22-34 36l16 6c6-14 14-24 30-32z" fill="#052621"/>' +
+        /* الطاولة */
+        '<rect x="40" y="300" width="440" height="10" rx="5" fill="url(#deskGrad)"/>' +
+        '<rect x="40" y="310" width="440" height="18" rx="4" fill="#052621"/>' +
+        '<rect x="70" y="328" width="14" height="70" rx="4" fill="#04201b"/>' +
+        '<rect x="436" y="328" width="14" height="70" rx="4" fill="#04201b"/>' +
+        /* ورقة الاختبار */
+        '<g transform="translate(58 200) rotate(-6) scale(.92)">' +
+          '<rect width="150" height="190" rx="6" fill="#f3efe2" opacity=".92"/>' +
+          paper.replace(/x="18"/g, 'x="18"') +
+          '<rect class="progress-line" x="16" y="172" width="118" height="3" rx="1.5" fill="#12a184" opacity="0"/>' +
+        '</g>' +
+        /* القلم */
+        '<rect x="176" y="288" width="54" height="5" rx="2.5" fill="#e7d29a" transform="rotate(10 176 288)"/>' +
+        /* الآلة الحاسبة */
+        '<g transform="translate(268 268)">' +
+          '<rect width="60" height="40" rx="5" fill="#0b3b33" stroke="rgba(255,255,255,.10)"/>' +
+          '<rect x="6" y="6" width="48" height="9" rx="2" fill="#0a2f29"/>' +
+          '<g fill="#8fd9c4" opacity=".8">' +
+            '<circle cx="12" cy="24" r="2"/><circle cx="22" cy="24" r="2"/><circle cx="32" cy="24" r="2"/><circle cx="42" cy="24" r="2"/>' +
+            '<circle cx="12" cy="33" r="2"/><circle cx="22" cy="33" r="2"/><circle cx="32" cy="33" r="2"/><circle cx="42" cy="33" r="2"/>' +
+          '</g>' +
+        '</g>' +
+        /* كومة أوراق */
+        '<g transform="translate(52 268)">' +
+          '<rect width="52" height="8" rx="3" fill="#e9e3d2" opacity=".55"/>' +
+          '<rect x="3" y="-8" width="52" height="8" rx="3" fill="#e9e3d2" opacity=".7"/>' +
+          '<rect x="6" y="-16" width="52" height="8" rx="3" fill="#f3efe2" opacity=".85"/>' +
+        '</g>' +
+        /* الكوب */
+        '<g transform="translate(352 262)">' +
+          '<rect width="26" height="30" rx="5" fill="#0f5749" stroke="rgba(255,255,255,.12)"/>' +
+          '<path d="M26 8h7a6 6 0 0 1 0 12h-7" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="3"/>' +
+          '<path class="steam s1" d="M8 -6c3 4-3 8 0 12" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/>' +
+          '<path class="steam s2" d="M14 -4c3 4-3 8 0 12" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="2" stroke-linecap="round"/>' +
+        '</g>' +
+        /* ساعة الحائط: 40 دقيقة */
+        '<g transform="translate(452 96)">' +
+          '<circle r="26" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/>' +
+          '<circle r="2" fill="rgba(255,255,255,.5)"/>' +
+          '<line x1="0" y1="0" x2="0" y2="-14" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"/>' +
+          '<line class="clock-hand" x1="0" y1="0" x2="0" y2="-11" stroke="#a9f0d8" stroke-width="2.5" stroke-linecap="round" transform="rotate(0)"/>' +
+        '</g>' +
+        /* المؤقت: العنصر التفاعلي */
+        '<g id="scene-timer" class="timer" transform="translate(372 268)" role="button" tabindex="0" aria-label="اضغط على المؤقت لبدء الاختبار">' +
+          '<circle r="35" fill="#0b3b33" stroke="rgba(255,255,255,.18)" stroke-width="2"/>' +
+          '<circle r="27" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1"/>' +
+          '<g class="ticks" stroke="rgba(255,255,255,.35)" stroke-width="1.6" stroke-linecap="round">' +
+            '<line x1="0" y1="-31" x2="0" y2="-27"/><line x1="27" y1="0" x2="23" y2="0"/><line x1="0" y1="31" x2="0" y2="27"/><line x1="-27" y1="0" x2="-23" y2="0"/>' +
+            '<line x1="19" y1="-19" x2="16.5" y2="-16.5"/><line x1="19" y1="19" x2="16.5" y2="16.5"/><line x1="-19" y1="19" x2="-16.5" y2="16.5"/><line x1="-19" y1="-19" x2="-16.5" y2="-16.5"/>' +
+          '</g>' +
+          '<line class="hand-h" x1="0" y1="0" x2="0" y2="-13" stroke="#a9f0d8" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<line class="hand-m" x1="0" y1="0" x2="0" y2="-20" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".85"/>' +
+          '<circle r="2.6" fill="#a9f0d8"/>' +
+          '<g class="knob"><rect x="-5" y="-44" width="10" height="9" rx="2.5" fill="#b8873b"/><rect x="-1.5" y="-36" width="3" height="6" fill="#8a6529"/></g>' +
+        '</g>' +
+      '</svg>';
+  }
+
+  function bindScene() {
+    const scene = $('#scene');
+    const timer = $('#scene-timer');
+    if (!scene || !timer) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const toggle = () => {
+      scene.classList.toggle('wound');
+      const btn = $('#scene-hint');
+      if (btn) btn.textContent = scene.classList.contains('wound') ? 'اضغط المؤقت مرة أخرى للإعادة' : 'اضغط على المؤقت لبدء الاختبار';
+    };
+    timer.addEventListener('click', toggle);
+    timer.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    if (!reduce) {
+      // يرسم الحلقة عند أول ظهور
+      setTimeout(() => {
+        document.querySelectorAll('.ring-progress').forEach((el) => {
+          const t = el.getAttribute('data-target');
+          if (t) el.style.strokeDashoffset = t;
+        });
+      }, 350);
+    } else {
+      document.querySelectorAll('.ring-progress').forEach((el) => {
+        const t = el.getAttribute('data-target');
+        if (t) el.style.strokeDashoffset = t;
+      });
+    }
+  }
+
+  /* كلمة كلمة: كل كلمة في span تدخل متأخرة 40ms عن التي قبلها */
+  function wrapWords(root) {
+    if (!root) return;
+    let i = 0;
+    const walk = (node) => {
+      Array.from(node.childNodes).forEach((child) => {
+        if (child.nodeType === 3) {
+          const words = child.textContent.split(/(\s+)/);
+          if (!words.join('').trim()) return;
+          const frag = document.createDocumentFragment();
+          words.forEach((w) => {
+            if (!w.trim()) { frag.appendChild(document.createTextNode(w)); return; }
+            const span = document.createElement('span');
+            span.className = 'w';
+            span.style.setProperty('--i', i++);
+            span.textContent = w;
+            frag.appendChild(span);
+          });
+          node.replaceChild(frag, child);
+        } else if (child.nodeType === 1 && child.tagName !== 'BR') {
+          walk(child);
+        }
+      });
+    };
+    walk(root);
+  }
+
   function renderWelcome() {
     const html = '' +
-      '<section class="land">' +
-        '<div class="land-hero">' +
-          '<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>' +
-          '<div class="land-badge reveal">نسخة تجريبية · اختبار القدرات العام</div>' +
-          '<h1 class="reveal d1">جاهزيتك للقدرات<br><em>تقاس مهارة مهارة</em></h1>' +
-          '<p class="land-lead reveal d2">اختبار تجريبي موقوت، تحليل لكل مهارة فرعية، وتدريب موجّه على أضعف نقطة — مع لوحة للمعلم وحصص مباشرة.</p>' +
-          '<div class="land-cta reveal d3">' +
-            '<a class="btn lg" href="#/enter">ابدأ الآن</a>' +
-            '<a class="btn ghost lg" href="#/mock">اختبار سريع</a>' +
-          '</div>' +
-          '<div class="land-stats reveal d4">' +
-            '<div class="ls"><b data-count="66">0</b><span>سؤالًا موسومًا بمهارته</span></div>' +
-            '<div class="ls"><b data-count="8">0</b><span>مهارات فرعية</span></div>' +
-            '<div class="ls"><b data-count="40">0</b><span>سؤالًا في الاختبار</span></div>' +
-            '<div class="ls"><b data-count="100">0</b><span>درجة تقديرية</span></div>' +
+      '<section class="land2">' +
+        '<div class="land2-hero">' +
+          '<div class="land2-glow" aria-hidden="true"></div>' +
+          '<div class="land2-inner">' +
+            '<div class="land2-scene">' +
+              sceneSvg() +
+              '<div class="scene-hint" id="scene-hint">اضغط على المؤقت لبدء الاختبار</div>' +
+            '</div>' +
+            '<div class="land2-text">' +
+              '<div class="land2-badge enter-block b0">نسخة تجريبية · اختبار القدرات العام</div>' +
+              '<h1 class="enter-block b1">جاهزيتك للقدرات<br><em>تقاس مهارة مهارة</em></h1>' +
+              '<p class="land2-lead enter-block b2">اختبار موقوت يشبه الحقيقي، تحليل لكل مهارة فرعية، وتدريب موجّه على أضعف نقطة — مع لوحة للمعلم وحصة مباشرة.</p>' +
+              '<div class="land2-cta enter-block b3">' +
+                '<a class="btn solid-light lg" href="#/enter">ابدأ الآن</a>' +
+                '<a class="btn glass lg" href="#/mock">اختبار سريع</a>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
 
-        '<div class="land-features">' +
-          FEATURES.map((f, i) => '<article class="feat reveal d' + (i + 1) + '">' +
-            '<span class="feat-ico">' + (A.icon ? A.icon(f.icon, 'i-lg') : '') + '</span>' +
-            '<h3>' + f.title + '</h3><p>' + f.text + '</p></article>').join('') +
+        '<div class="land2-stats enter-block b4">' +
+          STATS.map((s) => '<div class="lstat"><b data-count="' + s.v + '">0</b><span>' + s.l + '</span></div>').join('') +
         '</div>' +
 
-        '<div class="land-steps">' +
+        '<div class="land2-features">' +
+          FEATURES.map((f, i) => '<article class="card lvl2 reveal">' +
+            '<span class="tile">' + (A.icon ? A.icon(f.icon) : '') + '</span>' +
+            '<h3>' + f.title + '</h3><p class="small muted">' + f.text + '</p></article>').join('') +
+        '</div>' +
+
+        '<div class="land2-steps">' +
           STEPS.map((s) => '<div class="step reveal"><span class="step-n">' + s.n + '</span>' +
             '<div><b>' + s.t + '</b><div class="small muted">' + s.d + '</div></div></div>').join('') +
         '</div>' +
 
-        '<div class="land-band reveal">' +
+        '<div class="land2-band reveal">' +
           '<div><b>«الدرجة تخبرك أين أنت، والمهارة تخبرك ماذا تفعل.»</b>' +
           '<span class="small">هكذا بُنيت المنصة: كل نتيجة تنتهي بخطوة تالية واضحة.</span></div>' +
           '<a class="btn" href="#/enter">جرّبها الآن</a>' +
@@ -58,29 +242,41 @@
       '</section>';
 
     $('#welcome-body').innerHTML = html;
+    wrapWords($('#welcome-body h1'));
     startCounters();
     observeReveals();
+    bindScene();
   }
 
   function renderEnter() {
     const st = A.state();
     const role = st.role || 'student';
+    const check = '<span class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>';
     $('#enter-body').innerHTML = '' +
-      '<section class="enter">' +
-        '<div class="enter-card reveal">' +
-          '<div class="enter-logo"><span class="logo-mark">م</span><div><b>مستوى</b><div class="tiny muted">تدريب القدرات</div></div></div>' +
+      '<section class="enter2">' +
+        '<aside class="enter2-side">' +
+          '<div class="enter2-brand"><span class="logo-mark">م</span><span><b>مستوى</b><small>تدريب القدرات</small></span></div>' +
+          '<div class="enter2-dial">' + ringSvg(180, 68, { label: 'متوسط جاهزية طلاب المركز' }) +
+            '<div class="enter2-dial-val"><b>68</b></div>' +
+          '</div>' +
+          '<p class="enter2-dial-cap">متوسط جاهزية طلاب المركز</p>' +
+          '<p class="enter2-proof">كل نتيجة تنتهي بخطوة: أضعف مهارة، ثم تدريب عليها، ثم اختبار جديد.</p>' +
+        '</aside>' +
+        '<div class="enter2-form">' +
           '<h1>اختر دورك وادخل</h1>' +
           '<p class="small muted">نسخة تجريبية: لا حساب ولا كلمة مرور، والبيانات على متصفحك فقط.</p>' +
-          '<div class="role-grid" style="margin-top:16px">' +
-            '<button class="role' + (role === 'student' ? ' on' : '') + '" data-role="student">' +
-              '<span class="role-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.2 12 5l9 4.2-9 4.2z"/><path d="M6.5 11v4.2c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V11"/></svg></span><b>طالب</b><span class="tiny muted">اختبار، تحليل، تدريب</span></button>' +
-            '<button class="role' + (role === 'teacher' ? ' on' : '') + '" data-role="teacher">' +
-              '<span class="role-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.4 19.4c0-3 2.5-5.2 5.6-5.2s5.6 2.2 5.6 5.2"/><path d="M16.2 6.6a2.9 2.9 0 0 1 0 5.6M18.6 19.2c0-2-.6-3.6-1.7-4.7"/></svg></span><b>معلم</b><span class="tiny muted">طلاب، بنك أسئلة، حصص</span></button>' +
+          '<div class="role-rows">' +
+            '<button class="role-row' + (role === 'student' ? ' on' : '') + '" data-role="student">' +
+              '<span class="tile">' + (A.icon ? A.icon('user') : '') + '</span>' +
+              '<span class="role-txt"><b>طالب</b><small>اختبار، تحليل، تدريب</small></span>' + check + '</button>' +
+            '<button class="role-row' + (role === 'teacher' ? ' on' : '') + '" data-role="teacher">' +
+              '<span class="tile">' + (A.icon ? A.icon('board') : '') + '</span>' +
+              '<span class="role-txt"><b>معلم</b><small>طلاب، بنك أسئلة، حصص</small></span>' + check + '</button>' +
           '</div>' +
-          '<label class="field" style="margin-top:14px"><span>الاسم</span>' +
+          '<label class="field"><span>الاسم</span>' +
             '<input id="enter-name" type="text" maxlength="40" placeholder="مثال: عبدالله الحربي" value="' + esc(st.student || '') + '"></label>' +
           '<button class="btn block" id="enter-go">دخول</button>' +
-          '<div class="tiny muted center" style="margin-top:10px">يفتح الدخول لوحة الطالب أو لوحة المعلم مباشرة.</div>' +
+          '<div class="tiny muted" style="margin-top:10px">يفتح الدخول لوحة الطالب أو لوحة المعلم مباشرة.</div>' +
         '</div>' +
       '</section>';
 
@@ -104,6 +300,7 @@
     };
     $('#enter-go').onclick = go;
     $('#enter-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    bindScene();
     observeReveals();
   }
 
@@ -114,7 +311,7 @@
     nodes.forEach((node) => {
       const target = Number(node.getAttribute('data-count')) || 0;
       if (reduce) { node.textContent = target; return; }
-      const dur = 900;
+      const dur = 700;
       const t0 = performance.now();
       const step = (t) => {
         const p = Math.min(1, (t - t0) / dur);
@@ -132,7 +329,7 @@
     if (observer) observer.disconnect();
     observer = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); observer.unobserve(en.target); } });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.15 });
     document.querySelectorAll('.reveal').forEach((el) => {
       el.classList.add('pre');
       observer.observe(el);
