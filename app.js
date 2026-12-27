@@ -180,6 +180,17 @@
     return m ? (arg) => m.render(arg) : null;
   }
 
+  /* ظل الهيدر بعد التمرير، ونقطة التبويب النشط */
+  function bindTopbarScroll() {
+    if (window.__topbarBound) return;
+    window.__topbarBound = true;
+    const bar = document.querySelector('.topbar');
+    if (!bar) return;
+    const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 16);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   function route() {
     const raw = (location.hash || '#/').replace(/^#\/?/, '');
     const parts = raw.split('/');
@@ -213,6 +224,7 @@
       }
     }
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    bindTopbarScroll();
   }
 
 
