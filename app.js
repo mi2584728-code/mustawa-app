@@ -561,11 +561,6 @@
           '<span class="ready"><b>' + b.pts + '</b><span class="tiny muted">نقطة</span></span></div>').join('') +
       '</div>' +
 
-      (attempts.length ? '' :
-        '<div class="card section-tint" style="margin-top:12px"><div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">' +
-        '<div class="grow" style="min-width:180px"><b>للعرض على العميل</b>' +
-        '<div class="small muted">املأ اللوحة بمحاولات طالب تجريبية لترى التحليل والرسوم كاملة.</div></div>' +
-        '<button class="btn sm ghost" id="demo-fill">اعرض بيانات تجريبية</button></div></div>') +
 
       (attempts.length ? '<div class="card" style="margin-top:12px"><div class="card-head"><h2>تطور النتيجة</h2><span class="spacer"></span><span class="chip grey">آخر ' + Math.min(6, attempts.length) + ' محاولات</span></div><div class="trend">' + trend + '</div><div class="tiny muted" style="margin-top:8px">الدرجة تقديرية على مقياس 100، وليست درجة قياس الرسمية.</div></div>' : '') +
 
@@ -587,8 +582,6 @@
     if (hq) hq.onclick = () => beginAttempt('quick');
     const hd = $('#hero-drill');
     if (hd) hd.onclick = openSkillPicker;
-    const demoBtn = $('#demo-fill');
-    if (demoBtn) demoBtn.onclick = seedDemoAttempts;
     const allBtn = $('#qa-all');
     if (allBtn) allBtn.onclick = openSkillPicker;
     $('#home-body').querySelectorAll('[data-drill]').forEach((b) => {
