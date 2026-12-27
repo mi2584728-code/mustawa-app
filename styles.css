@@ -1224,3 +1224,9 @@ details[open] .pm::after { transform: translate(-50%, -50%) rotate(0deg); }
 .land2-section-sand { background: var(--sand-2); border-radius: var(--r-panel); padding: 28px 16px; max-width: 1240px; margin-inline: auto; }
 h1, h2, .land2-h2, .kpi .value, .plan-price, .lic { letter-spacing: 0; }
 h1, .land2-text h1, .final-inner h2, .score-hero .big { font-weight: 800; }
+
+/* الاتجاه: في صفحة عربية يبدأ النص من اليمين والمشهد من اليسار */
+@media (min-width: 1024px) {
+  .land2-text { order: 0; }
+  .land2-scene { order: 1; }
+}
