@@ -1350,3 +1350,19 @@ body.testing main { padding-bottom: 24px !important; }
   background: var(--gold);
 }
 .tabbar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* ---------- شاشة الدخول: حسابات تجريبية واضحة ---------- */
+.login-error { display: none; background: var(--bad-soft); color: var(--bad); border: 1px solid #f2cfcc; border-radius: var(--r-control); padding: 10px 12px; font-size: var(--fs-small); margin-bottom: 10px; }
+.demo-wrap { margin-top: 18px; display: grid; gap: 8px; }
+.demo-title { font-size: var(--fs-label); font-weight: 700; color: var(--muted); }
+.demo-acc {
+  display: grid; gap: 4px; text-align: start; width: 100%;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-card);
+  padding: 12px 14px; transition: border-color 140ms var(--ease), transform 140ms var(--ease);
+}
+.demo-acc:hover { border-color: var(--brand); }
+.demo-acc:active { transform: scale(.995); }
+.demo-role { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-small); color: var(--brand); }
+.demo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--fs-small); color: var(--ink-2); }
+.demo-pass { font-family: var(--font-display); font-weight: 700; letter-spacing: .5px; background: var(--brand-soft); color: var(--brand-dark); border-radius: 999px; padding: 2px 10px; }
+.enter2-form h1 { font-size: var(--fs-title); }
