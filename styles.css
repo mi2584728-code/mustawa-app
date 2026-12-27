@@ -27,14 +27,19 @@
   --fs-label: 12px;
 
   /* ===== الشكل: ثلاثة أنصاف أقطار وظلان ===== */
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
+  --r-chip: 999px;
+  --r-control: 12px;
+  --r-card: 16px;
+  --r-panel: 24px;
+  --r-sm: var(--r-control);
+  --r-md: var(--r-card);
+  --r-lg: var(--r-panel);
   --radius: var(--r-md);
   --radius-sm: var(--r-sm);
   --radius-lg: var(--r-lg);
   --sh-1: 0 1px 2px rgba(14, 31, 26, .06), 0 1px 3px rgba(14, 31, 26, .04);
   --sh-2: 0 12px 32px rgba(14, 31, 26, .10);
+  --glow: 0 0 0 4px rgba(10, 81, 69, .10);
   --shadow: var(--sh-1);
   --shadow-sm: var(--sh-1);
 
@@ -757,3 +762,56 @@ input:focus, textarea:focus, select:focus {
 }
 .section-dark .btn:not(.ghost) .i, .land-hero .btn:not(.ghost) .i { stroke: #1C1405; }
 .land-hero .btn, .section-dark .btn { display: inline-flex; align-items: center; gap: 8px; }
+
+/* =====================================================================
+   نظام الخطوط: Cairo للعناوين والأرقام، Tajawal للنص.
+   الدرجات الست: 12 / 13.5 / 15 / 17 / 24 / 34
+   ===================================================================== */
+:root {
+  --font-display: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+  --font-body: 'Tajawal', 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
+}
+body { font-family: var(--font-body); }
+h1, h2, h3, h4, .page-title, .card-head h2, .card-head h3, .section-title,
+.kpi .value, .score-hero .big, .ls b, .ring-label b, .hero-stat b, .timer,
+.student-row .ready b, .skill-row .pct, .price, .logo, .land-hero h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -.2px;
+}
+h1, .land-hero h1, .score-hero .big { font-weight: 900; }
+.kpi .value, .score-hero .big, .ls b, .timer, .price, .student-row .ready b,
+.skill-row .pct, .hero-stat b, .ring-label b, .trend span, td, th {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ---------- مجموعة المكوّنات: كل شاشة تستخدم هذه ولا تصنع كرتها ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--sh-1); padding: var(--sp-4); }
+.card-quiet { box-shadow: none; border-color: var(--line); background: #fff; }
+.card-hero { border-radius: var(--r-panel); border: 0; background: linear-gradient(160deg, var(--brand) 0%, var(--brand-dark) 100%); color: #fff; box-shadow: var(--sh-2); }
+.glass {
+  border-radius: var(--r-panel);
+  background: rgba(255, 255, 255, .10);
+  border: 1px solid rgba(255, 255, 255, .18);
+  backdrop-filter: blur(10px);
+  color: #fff;
+}
+.chip { border-radius: var(--r-chip); font-size: var(--fs-label); font-weight: 700; padding: 5px 11px; }
+.btn { border-radius: var(--r-control); }
+.btn.sm { border-radius: var(--r-control); }
+input, textarea, select { border-radius: var(--r-control); }
+input:focus, textarea:focus, select:focus { box-shadow: var(--glow); border-color: var(--brand); }
+
+/* ---------- بلاطات الأيقونات: 44px، خلفية brand-soft، أيقونة brand-dark ---------- */
+.tile, .qa .ico, .feat-ico, .empty-state .ico {
+  width: 44px; height: 44px; border-radius: var(--r-control);
+  background: var(--brand-soft); color: var(--brand);
+  display: grid; place-items: center;
+}
+.tile svg, .qa .ico svg, .feat-ico svg, .empty-state .ico svg { width: 24px; height: 24px; stroke-width: 1.75; }
+.section-dark .tile, .card-hero .tile, .glass .tile, .hero .tile {
+  background: rgba(255, 255, 255, .10); color: #fff;
+}
+.section-dark .tile svg, .card-hero .tile svg, .hero .tile svg { stroke: #fff; }
+.qa .ico { margin-bottom: var(--sp-2); }
