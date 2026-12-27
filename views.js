@@ -55,6 +55,16 @@
     return dev ? CANONICAL_SITE : location.origin + location.pathname;
   }
 
+  /* عدّ عربي صحيح: 1 مفرد، 2 مثنى، 3-10 جمع، 11+ تمييز مفرد */
+  function arN(n, forms) {
+    const x = Math.abs(n) % 100;
+    if (n === 1) return forms.one;
+    if (n === 2) return forms.two;
+    if (x >= 3 && x <= 10) return n + ' ' + forms.few;
+    return n + ' ' + forms.many;
+  }
+  const Q_FORMS = { one: 'سؤال واحد', two: 'سؤالان', few: 'أسئلة', many: 'سؤالًا' };
+  const S_FORMS = { one: 'طالب واحد', two: 'طالبان', few: 'طلاب', many: 'طالبًا' };
   const barClass = (v) => (v < 60 ? ' bad' : (v < 75 ? ' warn' : ''));
 
   /* ================= شاشة النتيجة ================= */
@@ -1256,9 +1266,10 @@
     const picked = roster.filter((c) => w.picked[c.name]).length;
 
     const steps = ['الملف', 'المراجعة', 'العدد', 'العرض', 'الطلاب', 'النشر'];
-    const stepBar = '<div class="wiz-steps">' + steps.map((t, i) =>
+    const stepBar = '<div class="wiz-stepbar"><span class="wiz-progress">خطوة ' + w.step + ' من ' + steps.length + '</span>' +
+      '<div class="wiz-steps" id="wiz-steps">' + steps.map((t, i) =>
       '<button class="wiz-step' + (w.step === i + 1 ? ' on' : '') + (w.step > i + 1 ? ' done' : '') + '" data-step="' + (i + 1) + '">' +
-      '<span class="n">' + (i + 1) + '</span><span>' + t + '</span></button>').join('') + '</div>';
+      '<span class="n">' + (i + 1) + '</span><span>' + t + '</span></button>').join('') + '</div></div>';
 
     let body = '';
     if (w.step === 1) {
@@ -1278,7 +1289,7 @@
         '<h2 class="wiz-h">٢. راجع الأسئلة</h2>' +
         '<p class="small muted">ما قرأناه من الملف. عدّل أو احذف ما تحتاجه — لا نحذف شيئًا بصمت.</p>' +
         '<div class="row" style="gap:8px;margin:10px 0"><span class="chip">' + w.parsed.length + ' سؤالًا جاهزًا</span>' +
-          (w.unparsed.length ? '<span class="chip bad">' + w.unparsed.length + ' مقطعًا لم يُفهم</span>' : '') + '</div>' +
+          (w.unparsed.length ? '<span class="chip bad">' + w.unparsed.length + ' مقطع لم يُفهم</span>' : '') + '</div>' +
         w.parsed.map((q, i) =>
           '<div class="wiz-q"><div class="row"><b class="grow">' + (i + 1) + '.</b>' +
             '<button class="skill-btn" data-del="' + i + '">حذف</button></div>' +
@@ -1293,7 +1304,7 @@
       '</div>';
     } else if (w.step === 3) {
       body = '<div class="lvl2"><h2 class="wiz-h">٣. كم سؤالًا يرى كل طالب؟</h2>' +
-        '<p class="small muted">البنك فيه ' + w.parsed.length + ' سؤالًا. كل طالب يأخذ عددًا عشوائيًا مختلفًا من البنك نفسه، فلا يتطابق طالبان.</p>' +
+        '<p class="small muted">البنك فيه ' + arN(w.parsed.length, Q_FORMS) + '. كل طالب يأخذ عددًا عشوائيًا مختلفًا من البنك نفسه، فلا يتطابق طالبان.</p>' +
         '<label class="field"><span>عدد الأسئلة لكل طالب</span><input id="wiz-count" type="number" min="1" max="' + Math.max(1, w.parsed.length) + '" value="' + w.count + '"></label>' +
         '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back2">رجوع</button><button class="btn" id="wiz-next3">التالي</button></div></div>';
     } else if (w.step === 4) {
@@ -1318,7 +1329,7 @@
           '<div><span class="tiny muted">حجم البنك</span><b>' + w.parsed.length + '</b></div>' +
           '<div><span class="tiny muted">لكل طالب</span><b>' + w.count + '</b></div>' +
           '<div><span class="tiny muted">الفصل</span><b style="font-size:var(--fs-small)">' + esc(klass) + '</b></div>' +
-          '<div><span class="tiny muted">المستلمون</span><b>' + aud + '</b></div>' +
+          '<div><span class="tiny muted">المستلمون</span><b style="font-size:var(--fs-small)">' + arN(aud, S_FORMS) + '</b></div>' +
         '</div>' +
         '<p class="small muted">سيظهر الاختبار لطلاب الفصل المحدد فقط، ويستطيع المعلم إغلاقه في أي وقت.</p>' +
         '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back5">رجوع</button><button class="btn" id="wiz-publish">انشر الاختبار</button></div></div>';
@@ -1329,6 +1340,8 @@
       '<p class="page-sub">ارفع الأسئلة، راجعها، حدّد العدد والعرض والطلاب، ثم انشر.</p></header>' +
       stepBar + body;
 
+    const activeStep = $('#wiz-body .wiz-step.on');
+    if (activeStep && activeStep.scrollIntoView) activeStep.scrollIntoView({ inline: 'center', block: 'nearest' });
     const msg = (t) => { const el = $('#wiz-msg'); if (el) { el.textContent = t; el.style.display = t ? 'block' : 'none'; } };
     $('#wiz-body').querySelectorAll('[data-step]').forEach((b) => {
       b.onclick = () => { const n = Number(b.getAttribute('data-step')); if (n <= w.step || w.parsed.length) { w.step = n; renderExamWizard(); } };
@@ -1442,7 +1455,7 @@
       '<div class="row" style="margin-top:10px"><a class="btn sm" href="#/exam-wizard">اختبار جديد</a></div></header>' +
       (list.length ? list.map((e) => '<div class="lvl2 exam-row">' +
         '<div class="row"><b class="grow">' + esc(e.title) + '</b><span class="chip ' + (e.status === 'live' ? 'ok' : 'grey') + '">' + (e.status === 'live' ? 'جارٍ' : 'مغلق') + '</span></div>' +
-        '<div class="tiny muted" style="margin-top:4px">' + esc(e.klass) + ' · ' + e.perStudent + ' سؤالًا لكل طالب · ' + e.audience.length + ' طالبًا · ' + esc(e.source) + '</div>' +
+        '<div class="tiny muted" style="margin-top:4px">' + esc(e.klass) + ' · ' + arN(e.perStudent, Q_FORMS) + ' لكل طالب · ' + arN(e.audience.length, S_FORMS) + ' · ' + esc(e.source) + '</div>' +
         '<div class="row" style="margin-top:8px">' +
           (e.status === 'live' ? '<button class="btn sm ghost" data-close="' + e.id + '">أغلق الاختبار</button>' : '') +
           '<a class="btn sm soft" href="#/exam/' + e.id + '">معاينة كطالب</a>' +
@@ -1458,21 +1471,118 @@
   }
 
   /* ================= أداء الاختبار المنشور (من جهة الطالب) ================= */
+  /* ================= أداء الاختبار المنشور: محرك موقوت حقيقي ================= */
+  const EXAM = { id: null, qs: [], idx: 0, answers: {}, startedAt: 0, secondsLeft: 0, timer: null, submitted: false, score: null, hold: false, exam: null };
+
+  function examStop() { if (EXAM.timer) { clearInterval(EXAM.timer); EXAM.timer = null; } }
+
+  const fmtClock = (sec) => {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  };
+
+  function examStart(e) {
+    examStop();
+    const draw = shuffle(e.bank.slice()).slice(0, Math.min(e.perStudent, e.bank.length));
+    EXAM.id = e.id; EXAM.exam = e; EXAM.qs = draw; EXAM.idx = 0; EXAM.answers = {};
+    EXAM.startedAt = Date.now(); EXAM.submitted = false; EXAM.score = null;
+    EXAM.hold = !!e.holdResult;
+    const minutes = e.durationMin || Math.max(1, Math.round(draw.length * 1.2));
+    EXAM.secondsLeft = minutes * 60;
+    if (e.showTimer !== false) {
+      EXAM.timer = setInterval(() => {
+        EXAM.secondsLeft -= 1;
+        const el = document.getElementById('exam-timer');
+        if (el) el.textContent = fmtClock(Math.max(0, EXAM.secondsLeft));
+        if (EXAM.secondsLeft <= 0) { examStop(); examSubmit(true); }
+      }, 1000);
+    }
+    renderExamRun(e.id);
+  }
+
+  function examSubmit(auto) {
+    if (EXAM.submitted) return;
+    examStop();
+    let correct = 0;
+    EXAM.qs.forEach((q, i) => { if (EXAM.answers[i] === q.a) correct += 1; });
+    EXAM.submitted = true;
+    EXAM.score = Math.round(correct / Math.max(1, EXAM.qs.length) * 100);
+    const st2 = st();
+    st2.examRuns = st2.examRuns || [];
+    st2.examRuns.unshift({ examId: EXAM.id, at: Date.now(), score: EXAM.score, correct: correct, total: EXAM.qs.length, auto: !!auto, student: st2.student || '' });
+    A.persist();
+    renderExamRun(EXAM.id);
+  }
+
   function renderExamRun(id) {
     ensureView('exam', 'exam-body');
     const e = examsList().find((x) => x.id === id);
     if (!e) { $('#exam-body').innerHTML = '<div class="lvl1">الاختبار غير موجود.</div>'; return; }
-    const pool = e.bank.slice();
-    const picked = shuffle(pool).slice(0, Math.min(e.perStudent, pool.length));
+    if (EXAM.id !== id || !EXAM.qs.length) {
+      $('#exam-body').innerHTML = '' +
+        '<header class="page-shell"><span class="eyebrow">اختبار المعلم</span><h1>' + esc(e.title) + '</h1>' +
+        '<p class="page-sub">' + esc(e.klass) + ' · ' + arN(Math.min(e.perStudent, e.bank.length), Q_FORMS) + ' · ' + (e.status === 'live' ? 'مفتوح' : 'مغلق') + '</p></header>' +
+        '<div class="lvl2"><div class="wiz-sum">' +
+          '<div><span class="tiny muted">الأسئلة</span><b>' + Math.min(e.perStudent, e.bank.length) + '</b></div>' +
+          '<div><span class="tiny muted">المؤقت</span><b style="font-size:var(--fs-small)">' + (e.showTimer === false ? 'مخفي' : 'مفعّل') + '</b></div>' +
+          '<div><span class="tiny muted">النتيجة</span><b style="font-size:var(--fs-small)">' + (e.holdResult ? 'عند المعلم' : 'فورية') + '</b></div>' +
+        '</div>' +
+        '<p class="small muted">أسئلة عشوائية من بنك الاختبار، بلا رجوع إلى سؤال سابق.</p>' +
+        '<div class="row" style="margin-top:12px">' +
+          (e.status === 'live' ? '<button class="btn" id="exam-start">ابدأ الاختبار</button>' : '<span class="chip grey">أُغلق هذا الاختبار</span>') +
+          '<a class="btn ghost" href="#/exams">رجوع</a></div></div>';
+      const b0 = $('#exam-start');
+      if (b0) b0.onclick = () => examStart(e);
+      return;
+    }
+
+    if (EXAM.submitted) {
+      const r = EXAM.score;
+      const shown = EXAM.hold ? null : r;
+      $('#exam-body').innerHTML = '' +
+        '<header class="page-shell"><span class="eyebrow">تسليم</span><h1>تم تسليم الاختبار</h1>' +
+        '<p class="page-sub">' + esc(e.title) + '</p></header>' +
+        (shown == null
+          ? '<div class="lvl2"><b>أُرسلت إجاباتك إلى المعلم.</b><p class="small muted">النتيجة تظهر عند إعلانها من المعلم.</p><a class="btn ghost" href="#/">الرئيسية</a></div>'
+          : '<div class="score-hero-card"><div class="score-dial"><svg class="ring-svg" viewBox="0 0 240 240"><circle cx="120" cy="120" r="104" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="14"/><circle class="ring-progress" cx="120" cy="120" r="104" fill="none" stroke="#CFE9D8" stroke-width="14" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="' + (653.5 * (1 - shown / 100)).toFixed(1) + '" transform="rotate(-90 120 120)"/></svg>' +
+            '<div class="score-dial-val"><b>' + shown + '</b><span dir="ltr">/100</span></div></div>' +
+            '<div class="score-chips"><span class="glass-chip">' + EXAM.qs.length + ' أسئلة</span><span class="glass-chip">اختبار المعلم</span></div>' +
+            '<div class="score-actions"><a class="btn solid-light" href="#/">الرئيسية</a><a class="btn glass" href="#/exams">اختباراتي</a></div></div>');
+      return;
+    }
+
+    const q = EXAM.qs[EXAM.idx];
+    const picked = EXAM.answers[EXAM.idx];
+    const opts = q.opts.map((o, j) => ({ o: o, j: j }));
+    const order = e.shuffleOpts === false ? opts : shuffle(opts);
     $('#exam-body').innerHTML = '' +
-      '<header class="page-shell"><span class="eyebrow">اختبار المعلم</span><h1>' + esc(e.title) + '</h1>' +
-      '<p class="page-sub">' + esc(e.klass) + ' · ' + picked.length + ' سؤالًا · ' + (e.status === 'live' ? 'مفتوح' : 'مغلق') + '</p></header>' +
-      '<div class="lvl2"><p class="small muted">هذه معاينة كما يراها الطالب: أسئلة عشوائية من بنك الاختبار، بلا شرح أثناء الأداء.</p>' +
-      '<div class="row" style="margin-top:12px"><button class="btn" id="exam-start">ابدأ</button><a class="btn ghost" href="#/exams">رجوع</a></div></div>';
-    const btn = $('#exam-start');
-    if (btn) btn.onclick = () => {
-      const qs = picked.map((q) => ({ id: q.id, q: q.q, opts: q.opts, a: q.a, skill: q.skill || SKILL_ORDER[0], exp: q.exp || 'لا يوجد شرح محفوظ لهذا السؤال.' }));
-      startDrill('اختبار المعلم', qs, e.title);
+      '<div class="exam-shell">' +
+        '<div class="exam-head"><span class="chip">' + esc(e.title) + '</span><span class="spacer" style="flex:1"></span>' +
+        (e.showTimer === false ? '' : '<span class="timer" id="exam-timer">' + fmtClock(Math.max(0, EXAM.secondsLeft)) + '</span>') + '</div>' +
+        '<div class="progress-line"><i style="width:' + ((EXAM.idx + 1) / EXAM.qs.length * 100) + '%"></i></div>' +
+        '<div class="q-card"><div class="q-meta"><span class="chip grey">سؤال ' + (EXAM.idx + 1) + ' من ' + EXAM.qs.length + '</span></div>' +
+          '<div class="q-text">' + esc(q.q) + '</div>' +
+          '<div class="opts" id="exam-opts">' + order.map((o) =>
+            '<button class="opt' + (picked === o.j ? ' selected' : '') + '" data-opt="' + o.j + '"><span class="k">' + LETTERS[o.j] + '</span><span>' + esc(o.o) + '</span></button>').join('') + '</div>' +
+          '<div class="test-actions"><button class="btn ghost" id="exam-exit">خروج</button>' +
+            '<button class="btn" id="exam-next">' + (EXAM.idx === EXAM.qs.length - 1 ? 'تسليم الاختبار' : 'التالي') + '</button></div>' +
+        '</div>' +
+      '</div>';
+
+    $('#exam-body').querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        EXAM.answers[EXAM.idx] = Number(b.getAttribute('data-opt'));
+        $('#exam-body').querySelectorAll('.opt').forEach((o) => o.classList.remove('selected'));
+        b.classList.add('selected');
+      };
+    });
+    $('#exam-next').onclick = () => {
+      if (EXAM.idx === EXAM.qs.length - 1) examSubmit(false);
+      else { EXAM.idx += 1; renderExamRun(id); }
+    };
+    $('#exam-exit').onclick = () => {
+      if (!window.confirm('الخروج من الاختبار؟ لن تُحفظ إجاباتك.')) return;
+      examStop(); EXAM.qs = []; A.go('#/'); A.route();
     };
   }
 
