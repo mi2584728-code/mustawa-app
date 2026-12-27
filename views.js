@@ -361,10 +361,17 @@
 
   function renderTeacher() {
     const list = cohort();
-    const skills = classSkills(list);
-    const avgReady = list.length ? Math.round(list.reduce((n, c) => n + c.readiness, 0) / list.length) : 0;
+    const real = list.filter((c) => !c.seed);
+    const demo = list.filter((c) => c.seed);
+    const basis = real.length ? real : demo;
+    const skills = classSkills(basis);
+    const avgReady = basis.length ? Math.round(basis.reduce((n, c) => n + c.readiness, 0) / basis.length) : 0;
+    const demoAvg = demo.length ? Math.round(demo.reduce((n, c) => n + c.readiness, 0) / demo.length) : 0;
     const weakest = Object.keys(skills).filter((s) => skills[s] != null).sort((a, b) => skills[a] - skills[b])[0];
-    const totalAttempts = list.reduce((n, c) => n + c.attempts, 0);
+    const totalAttempts = real.reduce((n, c) => n + c.attempts, 0);
+    const demoAttempts = demo.reduce((n, c) => n + c.attempts, 0);
+    const myName = String(st().student || '').trim();
+    const asStudent = ((st().session || {}).role === 'student');
     const bankList = bank();
 
     const skillBars = SKILL_ORDER.map((s) => {
@@ -378,7 +385,8 @@
       const w = weakestOf(c.per);
       return '<div class="student-row">' +
         '<span class="rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
-        '<span class="who"><b>' + esc(c.name) + '</b>' + (c.seed ? '' : ' <span class="chip gold">أنت</span>') +
+        '<span class="who"><b>' + esc(c.name) + '</b>' +
+          (c.seed ? ' <span class="chip grey">عرض</span>' : (asStudent && myName && c.name === myName ? ' <span class="chip gold">أنت</span>' : '')) +
         '<div class="tiny muted">أضعف: ' + (w ? w.s + ' · ' + w.v + '٪' : 'لا بيانات') + '</div></span>' +
         '<span class="ready"><b>' + c.readiness + '</b><span class="bar"><i style="width:' + c.readiness + '%"></i></span>' +
         '<span class="tiny muted">' + c.attempts + ' محاولة</span>' +
@@ -392,8 +400,8 @@
       '<header class="page-shell">' +
         '<span class="eyebrow">لوحة المعلم</span>' +
         '<h1>صفّك اليوم</h1>' +
-        '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + arN(list.length, S_FORMS) + '</p>' +
-        '<div class="demo-line">نسخة تجريبية — الأرقام والأسماء المعروضة للعرض فقط.</div>' +
+        '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + arN(real.length, S_FORMS) + (demo.length ? ' · و' + arN(demo.length, S_FORMS) + ' للعرض' : '') + '</p>' +
+        '<div class="demo-line">نسخة تجريبية — الطلاب المعروضون بعلامة «عرض» بيانات تجريبية، ولا تُحتسب في الأرقام الكبيرة. كل رقم كبير هنا من محاولات حقيقية.</div>' +
         '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">' +
           '<a class="btn sm" href="#/exam-wizard">اختبار جديد</a>' +
           '<a class="btn sm soft" href="#/exams">اختباراتي</a>' +
@@ -405,10 +413,14 @@
       '</header>' +
 
       '<div class="grid kpis" style="margin-top:12px">' +
-        '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + list.length + '</div></div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small class="kpi-den" dir="ltr">/100</small></div></div>' +
-        '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div></div>' +
-        '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest || '—') + '</div></div>' +
+        '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + real.length + '</div>' +
+          (demo.length ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5"><span dir="ltr">+' + demo.length + '</span> طلاب للعرض</div>' : '') + '</div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small class="kpi-den" dir="ltr">/100</small></div>' +
+          (demo.length ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">للعرض <span dir="ltr">' + demoAvg + '/100</span></div>' : '') + '</div>' +
+        '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div>' +
+          (demoAttempts ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5"><span dir="ltr">+' + demoAttempts + '</span> للعرض</div>' : '') + '</div>' +
+        '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest || '—') + '</div>' +
+          (real.length ? '' : '<div class="tiny muted" style="margin-top:3px;line-height:1.5">من بيانات العرض</div>') + '</div>' +
       '</div>' +
 
       '<div class="card" style="margin-top:12px">' +
