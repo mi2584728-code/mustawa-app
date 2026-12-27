@@ -88,7 +88,7 @@
           ' stroke-dasharray="653.5" stroke-dashoffset="653.5" data-target="' + (653.5 * (1 - Math.max(0, Math.min(100, a.score)) / 100)).toFixed(1) + '"' +
           ' transform="rotate(-90 120 120)"/>' +
       '</svg>' +
-      '<div class="score-dial-val"><b>' + a.score + '</b><span>/ 100</span></div>' +
+      '<div class="score-dial-val"><b>' + a.score + '</b><span dir="ltr">/100</span></div>' +
     '</div>';
 
     const html = '' +
