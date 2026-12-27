@@ -230,7 +230,7 @@
   };
   const PUBLIC_VIEWS = ['welcome', 'enter', 'report'];
   const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill', 'exam', 'daily-question', 'referral', 'placement'];
-  const STUDENT_BLOCKED = ['teacher', 'school', 'exam-wizard', 'exams', 'upload-question'];
+  const STUDENT_BLOCKED = ['teacher', 'school', 'exam-wizard', 'exams', 'upload-question', 'worksheet'];
 
   function signIn(email, password) {
     const key = String(email || '').trim().toLowerCase();
@@ -873,7 +873,7 @@
     runner.timer = null;
   }
 
-  function currentItem() { return runner.attempt.items[runner.idx]; }
+  function currentItem() { return runner.attempt ? runner.attempt.items[runner.idx] : null; }
 
   function renderRunner() {
     const a = runner.attempt;
@@ -991,6 +991,7 @@
     const per = {};
     a.items.forEach((it) => {
       const q = bank().find((x) => x.id === it.qid);
+      if (!q) return;
       const isCorrect = it.choice != null && it.choice === q.a;
       it.correct = q.a;
       if (isCorrect) correct += 1;
