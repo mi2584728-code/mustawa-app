@@ -311,20 +311,29 @@
   /* ================= لوحة المعلم ================= */
   function cohort() {
     const attempts = st().attempts || [];
-    const list = (st().cohort || []).map((c) => ({ name: c.name, readiness: c.readiness, attempts: c.attempts, per: c.per, seed: true }));
-    if (attempts.length) {
-      const per = skillStats(attempts);
+    const groups = {};
+    attempts.forEach((a) => {
+      const name = String(a.student || st().student || 'طالب تجريبي').trim() || 'طالب تجريبي';
+      if (!groups[name]) groups[name] = [];
+      groups[name].push(a);
+    });
+    const real = Object.keys(groups).map((name) => {
+      const mine = groups[name];
+      const per = skillStats(mine);
       const clean = {};
       SKILL_ORDER.forEach((s) => { if (per[s] != null) clean[s] = per[s]; });
-      list.push({
-        name: st().student || 'طالب تجريبي',
-        readiness: readinessOf(attempts),
-        attempts: attempts.length,
+      return {
+        name: name,
+        readiness: readinessOf(mine),
+        attempts: mine.length,
         per: clean,
+        last: Math.max.apply(null, mine.map((a) => a.endedAt || 0)),
         seed: false
-      });
-    }
-    return list.sort((a, b) => b.readiness - a.readiness);
+      };
+    }).sort((a, b) => b.readiness - a.readiness);
+    const demo = (st().cohort || []).map((c) => ({ name: c.name, readiness: c.readiness, attempts: c.attempts, per: c.per, seed: true }))
+      .sort((a, b) => b.readiness - a.readiness);
+    return real.concat(demo);
   }
 
   function weakestOf(per) {
