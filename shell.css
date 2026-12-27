@@ -1,0 +1,364 @@
+/* منصة «رسوخ» — الغلاف المشترك.
+   رموز شاشة الدخول (الأرضية، البطاقات، الأنصاف، الأخضر السعودي والذهبي الدافئ،
+   سلّم خط Cairo، تدرّج الأزرار، الحقول، الشرائح) تُعرَّف هنا مرة واحدة، وكل شاشة ترثها.
+   لا تُكتب ألوان داخل الشاشات بعد اليوم: من يحتاج لونًا يستعمل الرمز. */
+
+:root {
+  /* ===== اللوحة: نفس قيم شاشة الدخول في وضعها النهاري ===== */
+  --primary: #006C35;
+  --primary-deep: #005228;
+  --primary-soft: rgba(0, 108, 53, .08);
+  --gold: #B8873B;
+  --gold-bright: #8A6320;
+  --gold-soft: rgba(184, 135, 59, .14);
+  --bg-canvas: #FBF8F2;
+  --bg-canvas-2: #F1EADC;
+  --bg-card: #FFFFFF;
+  --bg-input: #F9F7F2;
+  --text-main: #14211B;
+  --text-muted: #5F6E63;
+  --border-subtle: rgba(184, 135, 59, .36);
+  --border-card: rgba(0, 108, 53, .14);
+  --shadow-card: 0 24px 60px -20px rgba(0, 108, 53, .16);
+  --shadow-soft: 0 12px 28px -18px rgba(0, 108, 53, .22);
+
+  /* أسماء المنصة القديمة تُعاد ربطها بالرموز نفسها حتى لا يبقى لون خاص بشاشة */
+  --brand: var(--primary);
+  --brand-dark: var(--primary-deep);
+  --brand-soft: #EAF4EE;
+  --brand-ink: #123024;
+  --ink: var(--text-main);
+  --ink-2: #3A4A40;
+  --muted: var(--text-muted);
+  --line: #EAE3D6;
+  --bg: var(--bg-canvas);
+  --card: var(--bg-card);
+  --ok: #1B7F52;
+  --bad: #B3261E;
+  --bad-soft: #FDECEB;
+  --warn: #8A6320;
+
+  /* ===== الأنصاف: أربع درجات من الدخول ===== */
+  --r-chip: 999px;
+  --r-control: 14px;
+  --r-card: 20px;
+  --r-panel: 26px;
+  --r-sm: var(--r-control);
+  --r-md: var(--r-card);
+  --r-lg: var(--r-panel);
+  --radius: var(--r-card);
+  --radius-sm: var(--r-control);
+  --radius-lg: var(--r-panel);
+
+  /* ===== سلّم الخط: Cairo، خمس درجات ===== */
+  --font-ui: 'Cairo', 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-display: clamp(28px, 4.4vw, 42px);
+  --fs-title: 30px;
+  --fs-heading: 18px;
+  --fs-body: 16px;
+  --fs-small: 14px;
+  --fs-label: 12px;
+
+  --sh-1: var(--shadow-soft);
+  --sh-2: var(--shadow-card);
+  --shadow: var(--shadow-soft);
+  --shadow-sm: var(--shadow-soft);
+  --glow: 0 18px 40px -18px rgba(0, 108, 53, .45);
+}
+
+/* ===== الأرضية والخط ===== */
+html, body {
+  font-family: var(--font-ui);
+  background: var(--bg-canvas);
+  color: var(--text-main);
+  font-weight: 500;
+}
+body {
+  background:
+    radial-gradient(90% 55% at 16% 0%, var(--bg-canvas-2) 0%, rgba(241, 234, 220, 0) 62%),
+    radial-gradient(70% 45% at 92% 6%, rgba(184, 135, 59, .10) 0%, rgba(184, 135, 59, 0) 60%),
+    var(--bg-canvas);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+h1, h2, h3, h4, .card-head h2, .card-head h3 { font-family: var(--font-ui); font-weight: 800; letter-spacing: 0; }
+h1 { font-size: var(--fs-title); font-weight: 900; }
+p { line-height: 1.75; }
+a { color: var(--primary); font-weight: 700; }
+.muted { color: var(--text-muted); }
+.small { font-size: var(--fs-small); }
+.tiny { font-size: var(--fs-label); line-height: 1.65; }
+.section-title { font-size: var(--fs-heading); font-weight: 800; margin: 24px 0 10px; }
+
+/* ===== الشريط العلوي: زجاج رقيق بحدّ ذهبي ===== */
+.topbar {
+  background: rgba(255, 255, 255, .82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-card);
+  box-shadow: 0 10px 30px -26px rgba(0, 108, 53, .45);
+}
+.logo { font-weight: 900; color: var(--text-main); font-size: var(--fs-heading); }
+.logo-mark {
+  width: 36px; height: 36px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  border: 1.5px solid var(--gold);
+  color: #fff; font-weight: 900;
+  box-shadow: 0 6px 16px -6px rgba(0, 108, 53, .45);
+}
+.logo small { font-size: var(--fs-label); font-weight: 600; color: var(--text-muted); }
+.badge-demo {
+  font-size: var(--fs-label); font-weight: 800; color: var(--gold-bright);
+  background: var(--gold-soft); border: 1px solid var(--border-subtle);
+  padding: 3px 10px; border-radius: var(--r-chip);
+}
+.desktop-nav a {
+  border-radius: var(--r-chip); color: var(--ink-2); font-weight: 700; font-size: var(--fs-small);
+  padding: 7px 13px; transition: background .18s ease, color .18s ease;
+}
+.desktop-nav a:hover { background: var(--primary-soft); color: var(--primary-deep); }
+.desktop-nav a.active { background: var(--primary-soft); color: var(--primary-deep); }
+.topbar-action {
+  min-height: 40px; padding: 0 16px; border-radius: var(--r-control);
+  background: var(--bg-input); border: 1.5px solid var(--border-subtle);
+  color: var(--text-main); font-weight: 800; font-size: var(--fs-small);
+}
+
+/* ===== الشريط السفلي ===== */
+.tabbar {
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--border-card);
+  box-shadow: 0 -10px 30px -26px rgba(0, 108, 53, .45);
+}
+.tabbar a { color: var(--text-muted); font-weight: 700; font-size: var(--fs-label); }
+.tabbar a.active { color: var(--primary-deep); }
+.tabbar a.active svg { fill: var(--primary); }
+
+/* ===== البطاقات ===== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-soft);
+  padding: 18px;
+}
+.card + .card { margin-top: 12px; }
+.card-head { margin-bottom: 14px; }
+.card-head h2, .card-head h3 { font-size: var(--fs-heading); font-weight: 800; }
+.kpi {
+  background: var(--bg-card); border: 1px solid var(--border-card);
+  border-radius: var(--r-control); padding: 14px; box-shadow: none;
+}
+.kpi .label { font-size: var(--fs-label); font-weight: 700; color: var(--text-muted); }
+.kpi .value { font-size: 26px; font-weight: 900; letter-spacing: -.4px; color: var(--text-main); }
+.kpi .value small { font-size: var(--fs-label); font-weight: 700; color: var(--text-muted); }
+
+/* ===== الأزرار: أساسي واحد، وما بعده ثانوي =====
+   قاعدة المنصة تُلوّن كل زر بلا ghost/soft/danger بالأخضر، فنتساوى معها في الخصوصية
+   ثم نضبط التدريج نفسه الذي في شاشة الدخول. */
+.btn {
+  min-height: 48px; padding: 0 20px;
+  border-radius: 16px; border: 1px solid transparent;
+  font-family: var(--font-ui); font-weight: 800; font-size: var(--fs-small);
+  transition: transform .14s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+}
+.btn.primary,
+.btn:not(.ghost):not(.soft):not(.danger):not(.gold) {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 68%, #9D7F2A 100%);
+  color: #fff; border-color: transparent;
+  box-shadow: 0 18px 40px -18px rgba(0, 108, 53, .55);
+}
+.btn:active { transform: translateY(1px) scale(.995); }
+.btn:disabled,
+.btn:disabled:not(.ghost):not(.soft):not(.danger):not(.gold) {
+  background: #EDE8DE; color: #94A099; border-color: #E4DDD0;
+  box-shadow: none; opacity: 1;
+}
+.btn.block { width: 100%; }
+
+/* الثانوي: حقل مرتفع بحدّ ذهبي — لا كتلة خضراء ثانية */
+.btn.ghost, .btn.soft {
+  background: var(--bg-input); border: 1.5px solid var(--border-subtle);
+  color: var(--text-main); box-shadow: none;
+}
+.btn.ghost:hover, .btn.soft:hover { border-color: var(--gold); background: var(--gold-soft); }
+.btn.danger { background: var(--bg-input); color: var(--bad); border: 1.5px solid rgba(179, 38, 30, .28); box-shadow: none; }
+.btn.danger:hover { background: var(--bad-soft); border-color: rgba(179, 38, 30, .45); }
+.btn.gold:not(.ghost):not(.soft):not(.danger) {
+  background: linear-gradient(135deg, #C89341 0%, #B8873B 55%, #9D7F2A 100%);
+  color: #1C1405; border-color: transparent;
+  box-shadow: 0 18px 40px -20px rgba(184, 135, 59, .6);
+}
+.btn.sm { min-height: 40px; padding: 0 14px; font-size: var(--fs-label); border-radius: var(--r-control); }
+.btn.lg { min-height: 54px; font-size: var(--fs-body); }
+
+/* ===== الحقول ===== */
+.field > span { font-size: var(--fs-label); font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
+.field input, .field select, .field textarea, .chat-form input, .link-box input {
+  min-height: 48px; padding: 12px 14px;
+  border: 1.5px solid var(--border-subtle); border-radius: var(--r-control);
+  background: var(--bg-input); color: var(--text-main);
+  font-family: var(--font-ui); font-size: var(--fs-small); font-weight: 600;
+  box-shadow: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus,
+.chat-form input:focus, .link-box input:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 108, 53, .12);
+  background: #fff;
+}
+.field input::placeholder, .field textarea::placeholder, .chat-form input::placeholder { color: #8C9A90; font-weight: 500; }
+
+/* ===== الشرائح ===== */
+.chip {
+  font-size: var(--fs-label); font-weight: 800; padding: 4px 11px;
+  border-radius: var(--r-chip);
+  background: var(--primary-soft); color: var(--primary-deep);
+  border: 1px solid var(--border-card);
+}
+.chip.gold { background: var(--gold-soft); color: var(--gold-bright); border-color: var(--border-subtle); }
+.chip.grey { background: #F1EEE7; color: var(--text-muted); border-color: #E7E0D2; }
+.chip.ok { background: #E8F5EE; color: var(--ok); border-color: rgba(27, 127, 82, .22); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); border-color: rgba(179, 38, 30, .2); }
+
+/* ===== الأشرطة والنِسب ===== */
+.bar { height: 8px; border-radius: var(--r-chip); background: #EFEAE0; }
+.bar > i { border-radius: var(--r-chip); background: linear-gradient(90deg, var(--primary), #0B8A46); }
+
+/* ===== الاختبار: بطاقة السؤال والخيارات ===== */
+.test-shell { background: transparent; }
+.q-card {
+  background: var(--bg-card); border: 1px solid var(--border-card);
+  border-radius: var(--r-card); box-shadow: var(--shadow-soft);
+}
+.q-meta { font-size: var(--fs-label); font-weight: 800; color: var(--text-muted); }
+.q-text { font-size: var(--fs-body); font-weight: 700; color: var(--text-main); }
+.opt {
+  background: var(--bg-input); border: 1.5px solid var(--border-card);
+  border-radius: var(--r-control); font-weight: 700;
+  transition: border-color .16s ease, background .16s ease, transform .1s ease;
+}
+.opt:hover { border-color: var(--gold); background: var(--gold-soft); }
+.opt.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px rgba(0, 108, 53, .10); }
+.opt .k {
+  border-radius: 9px; background: #fff; border: 1px solid var(--border-card);
+  color: var(--primary-deep); font-weight: 900;
+}
+.opt.selected .k { background: var(--primary); border-color: var(--primary); color: #fff; }
+.passage, .datatable {
+  background: var(--bg-input); border: 1px solid var(--border-card);
+  border-radius: var(--r-control); color: var(--text-main);
+}
+.explain { background: var(--gold-soft); border: 1px solid var(--border-subtle); border-radius: var(--r-control); }
+
+/* ===== النوافذ ===== */
+.modal {
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+  box-shadow: var(--shadow-card);
+}
+.modal-back { background: rgba(6, 32, 24, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@media (min-width: 860px) { .modal { border-radius: var(--r-panel); } }
+
+/* ===== لوحة الطالب: البطاقة الرئيسية ===== */
+.hero {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(184, 135, 59, .16), rgba(184, 135, 59, 0) 58%),
+    linear-gradient(140deg, #063324 0%, #04251B 78%);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(184, 135, 59, .28);
+}
+.hero h1 { color: #F8F6F0; font-weight: 900; }
+.hero p { color: #C9DED4; }
+.hero-stat b { color: #fff; }
+.hero-stat span { color: #A9C4B8; }
+.qa {
+  background: var(--bg-card); border: 1px solid var(--border-card);
+  border-radius: var(--r-control); box-shadow: none;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.qa:hover { border-color: var(--gold); transform: translateY(-1px); box-shadow: var(--shadow-soft); }
+.qa .ico { background: var(--primary-soft); color: var(--primary-deep); border-radius: 11px; }
+.skill-row .name { font-weight: 700; }
+.student-row { border-top: 1px solid var(--line); }
+.student-row .who b { font-weight: 800; }
+
+/* ===== النتيجة ===== */
+.score-hero { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--r-card); box-shadow: var(--shadow-soft); }
+.score-hero .big { color: var(--primary-deep); font-weight: 900; }
+.weak-item { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--r-control); }
+
+/* ===== الحصص المباشرة ===== */
+.live-banner { border-radius: var(--r-control); border: 1px solid var(--border-card); background: var(--bg-card); }
+.stage { background: linear-gradient(150deg, #063324, #04251B); border-radius: var(--r-card); border: 1px solid rgba(184, 135, 59, .24); }
+.person { border-radius: var(--r-control); }
+.msg { border-radius: 14px; }
+.notice { border-radius: var(--r-control); border: 1px solid var(--border-subtle); background: var(--gold-soft); color: var(--gold-bright); }
+.link-box input { direction: ltr; text-align: left; }
+
+/* ===== الاشتراك ===== */
+.plan { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--r-card); }
+.plan.best { border-color: var(--gold); box-shadow: var(--shadow-card); }
+.plan .price { color: var(--primary-deep); font-weight: 900; }
+.pay { border-radius: var(--r-control); border: 1.5px solid var(--border-subtle); background: var(--bg-input); }
+
+/* ===== الجداول ===== */
+.table-wrap { border: 1px solid var(--border-card); border-radius: var(--r-control); background: var(--bg-card); }
+.rank { background: var(--primary-soft); color: var(--primary-deep); border-radius: 9px; font-weight: 900; }
+.rank.top { background: var(--gold-soft); color: var(--gold-bright); }
+
+/* ===== شاشة الدخول: نفس الغلاف، بلا تغيير في تفاصيلها ===== */
+.enter-card { border-radius: var(--r-panel); border: 1px solid var(--border-card); box-shadow: var(--shadow-card); }
+.role { border-radius: var(--r-control); border: 1.5px solid var(--border-subtle); background: var(--bg-input); }
+.role.on { border-color: var(--primary); background: var(--primary-soft); }
+
+/* ===== الواجهة العامة ===== */
+.feat, .step { border-radius: var(--r-card); border: 1px solid var(--border-card); box-shadow: var(--shadow-soft); }
+.feat-ico { background: var(--primary-soft); color: var(--primary-deep); border-radius: 12px; }
+
+@media (max-width: 420px) {
+  .card { padding: 16px; }
+  .btn { min-height: 50px; }
+}
+
+/* ===== تصحيحات بعد المعاينة ===== */
+
+/* زر معطّل لا يُرسم كزر أساسي شاحب: يصير محايدًا حتى لا يُقرأ كإجراء جاهز */
+.btn:disabled {
+  background: #EDE8DE; color: #94A099; border-color: #E4DDD0;
+  box-shadow: none; opacity: 1;
+}
+
+/* بطاقة التقدير: إجراءها ثانوي، لأن زر الاختبار في البطاقة الرئيسية هو الأساسي */
+.pred { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--r-card); box-shadow: var(--shadow-soft); }
+.pred .btn:not(.ghost):not(.soft):not(.danger):not(.gold) {
+  background: var(--bg-input); border: 1.5px solid var(--border-subtle);
+  color: var(--text-main); box-shadow: none;
+}
+.pred .btn:not(.ghost):not(.soft):not(.danger):not(.gold):hover { border-color: var(--gold); background: var(--gold-soft); }
+
+/* الزر الذهبي داخل البطاقة الداكنة هو الأساسي الوحيد هناك، والنص داكن عليه ليُقرأ */
+.hero .btn.gold:not(.ghost):not(.soft):not(.danger) {
+  background: linear-gradient(135deg, #C89341 0%, #B8873B 55%, #9D7F2A 100%);
+  border-color: transparent; color: #1C1405;
+  box-shadow: 0 18px 40px -20px rgba(184, 135, 59, .7);
+}
+.hero .btn.ghost {
+  background: rgba(255, 255, 255, .10); border: 1.5px solid rgba(255, 255, 255, .28);
+  color: #F2EFE7; box-shadow: none;
+}
+.hero .btn.ghost:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .45); }
+
+/* شريط تقدّم الاختبار بالتدريج نفسه المستخدم في الأشرطة */
+.progress-line { background: #EFEAE0; border-radius: var(--r-chip); }
+.progress-line > i { background: linear-gradient(90deg, var(--primary), #0B8A46); border-radius: var(--r-chip); }
+
+/* الأشرطة التحذيرية أهدأ قليلًا لتبقى في العائلة نفسها */
+.bar.warn > i { background: linear-gradient(90deg, #D9A03C, #C98A2A); }
+.bar.bad > i { background: linear-gradient(90deg, #C0564D, #B3261E); }
+
+/* شارة الخطوة الحالية في المعالج */
+.step-chip, .wiz-step { border-radius: var(--r-chip); }
