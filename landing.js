@@ -392,6 +392,8 @@
   }
 
   function renderEnter() {
+    /* شاشة الدخول الجديدة (مرجع العميل) — تحل محل الشاشة القديمة إن حُمّلت */
+    if (window.QDLogin && window.QDLogin.render) { window.QDLogin.render(); return; }
     const st = A.state();
     const accounts = A.ACCOUNTS || {};
     const cards = [
