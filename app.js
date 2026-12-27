@@ -56,6 +56,7 @@
       version: 1,
       student: '',
       entered: false,
+      session: null,
       role: 'student',
       attempts: [],
       drills: [],
@@ -180,6 +181,47 @@
     return m ? (arg) => m.render(arg) : null;
   }
 
+  /* حسابات تجريبية: الجلسة محلية في المتصفح، وليست مصادقة حقيقية. */
+  const ACCOUNTS = {
+    'teacher@mustawa.sa': { password: 'mustawa123', role: 'teacher', name: 'أ. عبدالرحمن الزهراني' },
+    'student@mustawa.sa': { password: 'mustawa123', role: 'student', name: 'عبدالله الحربي' }
+  };
+  const PUBLIC_VIEWS = ['welcome', 'enter', 'report'];
+  const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill'];
+  const STUDENT_BLOCKED = ['teacher', 'school'];
+
+  function signIn(email, password) {
+    const key = String(email || '').trim().toLowerCase();
+    const acc = ACCOUNTS[key];
+    if (!acc || acc.password !== String(password || '')) return { ok: false, error: 'البريد أو كلمة المرور غير صحيحة.' };
+    state.session = { email: key, role: acc.role, name: acc.name, at: Date.now() };
+    state.role = acc.role;
+    state.student = acc.name;
+    state.entered = true;
+    persist();
+    return { ok: true, role: acc.role };
+  }
+
+  function signOut() {
+    state.session = null;
+    state.entered = false;
+    persist();
+  }
+
+  function homeFor(role) { return role === 'teacher' ? '#/teacher' : '#/'; }
+
+  function guard(view) {
+    if (!state.session) {
+      if (PUBLIC_VIEWS.indexOf(view) >= 0) return null;
+      return '#/enter';
+    }
+    const role = state.session.role;
+    if (role === 'teacher' && TEACHER_BLOCKED.indexOf(view) >= 0) return '#/teacher';
+    if (role === 'student' && STUDENT_BLOCKED.indexOf(view) >= 0) return '#/';
+    if (view === 'enter') return homeFor(role);
+    return null;
+  }
+
   /* ظل الهيدر بعد التمرير، ونقطة التبويب النشط */
   function bindTopbarScroll() {
     if (window.__topbarBound) return;
@@ -197,7 +239,12 @@
     const name = parts[0] || 'home';
     const arg = parts[1] || '';
     const known = VIEWS[name] ? name : (moduleView(name) ? name : 'home');
-    const view = known;
+    let view = known;
+    const redirect = guard(view);
+    if (redirect) {
+      if (location.hash !== redirect) { location.replace('#' + redirect.replace(/^#/, '')); return; }
+      view = redirect.replace(/^#\/?/, '').split('/')[0] || 'home';
+    }
     closeModal();
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     const el = $('#view-' + view);
@@ -207,6 +254,7 @@
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.getAttribute('data-nav') === navKey);
     });
+    syncTabbar();
 
     const fn = VIEWS[view] || moduleView(view);
     if (fn) fn(arg);
@@ -215,9 +263,9 @@
     document.body.classList.toggle('testing', view === 'test');
     const act = document.getElementById('topbar-action');
     if (act) {
-      if (state.entered) {
+      if (state.session) {
         act.textContent = 'خروج';
-        act.onclick = (e) => { e.preventDefault(); state.entered = false; persist(); go('#/welcome'); route(); };
+        act.onclick = (e) => { e.preventDefault(); signOut(); go('#/enter'); route(); };
       } else {
         act.textContent = 'دخول';
         act.onclick = (e) => { e.preventDefault(); go('#/enter'); route(); };
@@ -227,6 +275,28 @@
     bindTopbarScroll();
   }
 
+
+  /* شريط التبويب: يخفي ما لا يخص الدور ويضيف زر خروج */
+  function syncTabbar() {
+    const bar = document.getElementById('tabbar');
+    if (!bar) return;
+    const role = state.session ? state.session.role : null;
+    bar.querySelectorAll('[data-nav]').forEach((a) => {
+      const k = a.getAttribute('data-nav');
+      const hide = (role === 'teacher' && (k === 'home' || k === 'mock')) || (role === 'student' && k === 'teacher');
+      a.style.display = hide ? 'none' : '';
+    });
+    let out = bar.querySelector('[data-nav="out"]');
+    if (state.session && !out) {
+      out = document.createElement('a');
+      out.setAttribute('data-nav', 'out');
+      out.href = '#/enter';
+      out.innerHTML = '<svg viewBox="0 0 20 20"><path d="M12.5 6.2V4.6A1.6 1.6 0 0 0 10.9 3H4.6A1.6 1.6 0 0 0 3 4.6v10.8A1.6 1.6 0 0 0 4.6 17h6.3a1.6 1.6 0 0 0 1.6-1.6v-1.6"/><path d="M8.5 10h8M14 7.2 16.8 10 14 12.8"/></svg>خروج';
+      out.onclick = (e) => { e.preventDefault(); signOut(); location.hash = '#/enter'; route(); };
+      bar.appendChild(out);
+    }
+    if (out) out.style.display = state.session ? '' : 'none';
+  }
 
   function scoreItems(items) {
     let correct = 0;
@@ -844,7 +914,11 @@
     registerModule: (mod) => { window.QDModules = window.QDModules || []; window.QDModules.push(mod); },
     modules: () => window.QDModules || [],
     BLUEPRINTS: BLUEPRINTS,
-    LETTERS: LETTERS
+    LETTERS: LETTERS,
+    ACCOUNTS: ACCOUNTS,
+    signIn: signIn,
+    signOut: signOut,
+    homeFor: homeFor
   };
 
   /* ================= الإقلاع ================= */
@@ -852,7 +926,7 @@
     load();
     if (/^#\/(test|drill)/.test(location.hash || '')) location.hash = '#/mock';
     const h = location.hash || '';
-    if (!state.entered && (h === '' || h === '#/' || h === '#/home')) location.hash = '#/welcome';
+    if (!state.session && h === '') location.hash = '#/enter';
     route();
     window.addEventListener('hashchange', route);
     const modal = document.getElementById('modal');
