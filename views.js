@@ -409,7 +409,7 @@
         '<span class="rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
         '<span class="who"><b>' + esc(c.name) + '</b>' +
           (c.seed ? ' <span class="chip grey">عرض</span>' : (asStudent && myName && c.name === myName ? ' <span class="chip gold">أنت</span>' : '')) +
-        '<div class="tiny muted">أضعف: ' + (w ? w.s + ' · ' + w.v + '٪ ' + fromQ(w.t) : 'لا بيانات') + '</div></span>' +
+        '<div class="tiny muted">أضعف: ' + (w ? w.s + ' · ' + w.v + '٪' + (w.t ? ' ' + fromQ(w.t) : '') : 'لا بيانات') + '</div></span>' +
         '<span class="ready"><b>' + c.readiness + '</b><span class="bar"><i style="width:' + c.readiness + '%"></i></span>' +
         '<span class="tiny muted">' + c.attempts + ' محاولة</span>' +
         '<button class="skill-btn" data-parent="' + i + '" style="margin-top:4px">رابط ولي الأمر</button></span>' +
@@ -443,7 +443,7 @@
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div>' +
           (demoAttempts ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5"><span dir="ltr">+' + demoAttempts + '</span> للعرض</div>' : '') + '</div>' +
         '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest ? weakest.s : '—') + '</div>' +
-          (weakest ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">' + (real.length ? '' : 'من بيانات العرض · ') + fromQ(weakest.t) + '</div>' : '') + '</div>' +
+          (weakest ? '<div class="tiny muted" style="margin-top:3px;line-height:1.5">' + (real.length ? '' : 'من بيانات العرض') + (weakest.t ? (real.length ? fromQ(weakest.t) : ' · ' + fromQ(weakest.t)) : '') + '</div>' : '') + '</div>' +
       '</div>' +
 
       '<div class="card" style="margin-top:12px">' +
@@ -462,7 +462,7 @@
       '<div class="card">' +
         '<div class="card-head"><h2>متوسط الصف حسب المهارة</h2></div>' +
         skillBars +
-        (weakest ? '<div class="notice" style="margin-top:10px">أضعف مهارة في الصف الآن: <b>' + weakest.s + '</b> بمتوسط ' + weakest.v + '٪ ' + fromQ(weakest.t) + '. اقتراح: حصة مباشرة قصيرة عليها ثم تدريب موجّه لكل طالب.</div>' : '') +
+        (weakest ? '<div class="notice" style="margin-top:10px">أضعف مهارة في الصف الآن: <b>' + weakest.s + '</b> بمتوسط ' + weakest.v + '٪' + (weakest.t ? ' ' + fromQ(weakest.t) : '') + '. اقتراح: حصة مباشرة قصيرة عليها ثم تدريب موجّه لكل طالب.</div>' : '') +
       '</div>' +
 
       '<div class="card">' +
