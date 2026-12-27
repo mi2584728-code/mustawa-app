@@ -990,3 +990,12 @@ input:focus, textarea:focus, select:focus { box-shadow: var(--glow); border-colo
 
 /* إفصاح واحد فقط عن النسخة التجريبية: داخل الواجهة وفي التذييل، لا شارة في كل رأس. */
 .badge-demo { display: none !important; }
+
+/* ---------- ضبط المقاس في الواجهة: العنوان يأخذ درجة العرض، والمشهد يملأ عموده ---------- */
+.land2-text h1 { font-size: var(--fs-display) !important; line-height: 1.15 !important; }
+.land2-scene { display: grid; justify-items: center; width: 100%; }
+.land2-scene .scene { width: 100%; max-width: 520px; }
+@media (min-width: 1024px) {
+  .land2-inner { grid-template-columns: minmax(0, 44%) minmax(0, 1fr); }
+  .land2-hero { min-height: 560px; }
+}
