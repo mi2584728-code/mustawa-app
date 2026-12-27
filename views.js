@@ -2074,7 +2074,7 @@
         qs.map((q, i) => '<div class="sheet-q"><div class="sheet-stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' +
           '<div class="sheet-opts">' + q.opts.map((o, j) => '<span>' + LETTERS[j] + ') ' + esc(o) + '</span>').join('') + '</div>' +
           '<div class="sheet-line"></div></div>').join('') +
-        (SHEET.key ? '<div class="sheet-key"><b>مفتاح الإجابات</b><div>' + qs.map((q, i) => (i + 1) + ' — ' + LETTERS[q.a]).join(' · ') + '</div></div>' : '') +
+        (SHEET.key ? '<div class="sheet-key"><b>مفتاح الإجابات</b><div dir="ltr" style="text-align:left">' + qs.map((q, i) => (i + 1) + ' — ' + LETTERS[q.a]).join(' · ') + '</div></div>' : '') +
         '<div class="sheet-foot">الأسئلة من تأليفنا بأسلوب اختبار القدرات العام — لا تنقل أسئلة هيئة تقويم التعليم والتدريب.</div>' +
       '</div>';
     const n = $('#sheet-n');
