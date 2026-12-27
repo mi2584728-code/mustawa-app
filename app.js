@@ -1,4 +1,4 @@
-/* منصة «مستوى» — منطق الواجهة. لا سيرفر: كل الحالة في localStorage. */
+/* منصة «رسوخ» — منطق الواجهة. لا سيرفر: كل الحالة في localStorage. */
 (function () {
   'use strict';
 
@@ -225,8 +225,8 @@
 
   /* حسابات تجريبية: الجلسة محلية في المتصفح، وليست مصادقة حقيقية. */
   const ACCOUNTS = {
-    'teacher@mustawa.sa': { password: 'mustawa123', role: 'teacher', name: 'أ. عبدالرحمن الزهراني' },
-    'student@mustawa.sa': { password: 'mustawa123', role: 'student', name: 'عبدالله الحربي' }
+    'teacher@rusookh.sa': { password: 'rusookh123', role: 'teacher', name: 'أ. عبدالرحمن الزهراني' },
+    'student@rusookh.sa': { password: 'rusookh123', role: 'student', name: 'عبدالله الحربي' }
   };
   const PUBLIC_VIEWS = ['welcome', 'enter', 'report'];
   const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill', 'exam', 'daily-question', 'referral', 'placement'];
