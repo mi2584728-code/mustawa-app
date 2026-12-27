@@ -473,6 +473,65 @@
     return Math.round(sum / tw);
   }
 
+  /* عدّ عربي صحيح: 1 مفرد، 2 مثنى، 3-10 جمع، 11+ تمييز مفرد */
+  function arN(n, forms) {
+    const x = Math.abs(n) % 100;
+    if (n === 1) return forms.one;
+    if (n === 2) return forms.two;
+    if (x >= 3 && x <= 10) return n + ' ' + forms.few;
+    return n + ' ' + forms.many;
+  }
+  const Q_FORMS = { one: 'سؤال واحد', two: 'سؤالان', few: 'أسئلة', many: 'سؤالًا' };
+  const S_FORMS = { one: 'طالب واحد', two: 'طالبان', few: 'طلاب', many: 'طالبًا' };
+
+  /* الدرجة المتوقعة: تقدير من محاولات الطالب وتدريباته واختبارات معلمه */
+  function predictedOf() {
+    const attempts = (state.attempts || []).slice().sort((a, b) => a.endedAt - b.endedAt);
+    const drills = (state.drills || []).slice().sort((a, b) => a.at - b.at);
+    const runs = (state.examRuns || []).slice().sort((a, b) => a.at - b.at);
+    const parts = [];
+    if (attempts.length) {
+      const last = attempts.slice(-4);
+      let sum = 0, tw = 0;
+      last.forEach((a, i) => { const w = i + 1; sum += a.score * w; tw += w; });
+      parts.push({ v: sum / tw, w: 0.6 });
+    }
+    if (runs.length) {
+      const last = runs.slice(-3);
+      parts.push({ v: last.reduce((s2, r) => s2 + r.score, 0) / last.length, w: 0.25 });
+    }
+    if (drills.length) {
+      const last = drills.slice(-6);
+      const tot = last.reduce((s2, d) => s2 + (d.total || 0), 0);
+      const cor = last.reduce((s2, d) => s2 + (d.correct || 0), 0);
+      if (tot) parts.push({ v: pct(cor, tot), w: 0.15 });
+    }
+    if (!parts.length) return null;
+    const tw = parts.reduce((s2, p2) => s2 + p2.w, 0);
+    const base = parts.reduce((s2, p2) => s2 + p2.v * p2.w, 0) / tw;
+    const n = attempts.length * 3 + runs.length * 2 + drills.length;
+    const margin = Math.max(4, Math.round(14 - n * 0.6));
+    const value = Math.round(clamp(base, 1, 99));
+    return { value: value, lo: Math.max(0, value - margin), hi: Math.min(100, value + margin), attempts: attempts.length, drills: drills.length, runs: runs.length };
+  }
+
+  function predCard() {
+    const p = predictedOf();
+    if (!p) {
+      return '<section class="pred"><div class="pred-head"><span class="eyebrow">تقدير</span><h2>درجتك المتوقعة</h2></div>' +
+        '<p class="pred-empty">تظهر بعد أول اختبار أو تدريب. نقدّرها من نتائجك في المنصة، لا من اختبار رسمي.</p>' +
+        '<a class="btn sm" href="#/mock">ابدأ اختبارًا قصيرًا</a></section>';
+    }
+    return '<section class="pred"><div class="pred-head"><span class="eyebrow">تقدير</span><h2>درجتك المتوقعة</h2></div>' +
+      '<div class="pred-row"><div class="pred-num"><b>' + p.value + '</b><span dir="ltr">/100</span></div>' +
+        '<div class="pred-side"><span class="chip">النطاق ' + p.lo + '–' + p.hi + '</span>' +
+        '<div class="tiny muted">من ' + arN(p.attempts, { one: 'محاولة واحدة', two: 'محاولتين', few: 'محاولات', many: 'محاولة' }) +
+          (p.drills ? ' و' + arN(p.drills, { one: 'تدريب واحد', two: 'تدريبين', few: 'تدريبات', many: 'تدريبًا' }) : '') +
+          (p.runs ? ' و' + arN(p.runs, { one: 'اختبار معلم', two: 'اختبارَي معلم', few: 'اختبارات معلم', many: 'اختبار معلم' }) : '') + '.</div></div></div>' +
+      '<div class="pred-bar"><i style="inset-inline-start:' + p.lo + '%;width:' + Math.max(4, p.hi - p.lo) + '%"></i></div>' +
+      '<p class="pred-note">تقدير من بياناتك داخل المنصة — ليس درجة رسمية من هيئة تقويم التعليم والتدريب.</p></section>';
+  }
+
   function ring(pctValue) {
     const r = 40, c = 2 * Math.PI * r;
     const val = pctValue == null ? 0 : clamp(pctValue, 0, 100);
@@ -536,6 +595,8 @@
               '</div>' +
             '</div>') +
       '</div>' +
+
+      predCard() +
 
       '<div class="quick-actions">' +
         '<a class="qa" href="#/mock"><span class="ico">' + ic('target') + '</span><b>اختبار تجريبي</b><span>120 سؤالًا في 125 دقيقة، بخمسة أقسام وتحليل بعد التسليم.</span></a>' +
