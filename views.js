@@ -102,6 +102,24 @@
       '<div class="score-dial-val"><b>' + a.score + '</b><span dir="ltr">/100</span></div>' +
     '</div>';
 
+    const revItems = (a.items || []).map((it, i) => {
+      const q = bank().find((x) => x.id === it.qid);
+      if (!q) return '';
+      const ok = it.choice != null && it.choice === q.a;
+      return '<div class="card" style="margin-bottom:10px;padding:14px">' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip grey">سؤال ' + (i + 1) + '</span>' +
+        '<span class="chip">' + esc(it.skill) + '</span>' +
+        (ok ? '<span class="chip ok">صحيحة</span>' : '<span class="chip bad">' + (it.choice == null ? 'متروكة' : 'خاطئة') + '</span>') + '</div>' +
+        '<div class="q-text" style="font-size:var(--fs-small);margin-top:8px">' + esc(q.q) + '</div>' +
+        '<div class="small" style="margin-top:8px;color:' + (ok ? 'var(--ok)' : 'var(--bad)') + '"><b>اخترت:</b> ' + (it.choice == null ? 'لم تُجب عن هذا السؤال' : esc(q.opts[it.choice])) + '</div>' +
+        (ok ? '' : '<div class="small" style="margin-top:4px;color:var(--ok)"><b>الصحيحة:</b> ' + esc(q.opts[q.a]) + '</div>') +
+        (q.exp ? '<div class="tiny muted" style="margin-top:6px;line-height:1.9">' + esc(q.exp) + '</div>' : '') +
+      '</div>';
+    }).join('');
+    const revHead = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+      '<span class="chip ok">' + a.correct + ' صحيحة</span>' +
+      '<span class="chip bad">' + (a.total - a.correct) + ' خاطئة أو متروكة</span></div>';
+
     const html = '' +
       '<div class="score-hero-card">' +
         '<div class="chip glass-chip">' + (a.kind === 'quick' ? 'اختبار سريع' : 'اختبار كامل') + ' · ' + (a.reason === 'time' ? 'تسليم تلقائي بانتهاء الوقت' : 'تسليم يدوي') + '</div>' +
@@ -141,6 +159,8 @@
           '<span class="bar' + barClass(r.v) + '"><i style="width:' + r.v + '%"></i></span>' +
           '<span class="pct">' + r.v + '٪</span></div>').join('') +
       '</div>' +
+
+      '<h2 class="section-title">راجع أسئلتك سؤالًا بسؤال</h2>' + revHead + revItems +
 
       '<div class="lvl1"><div class="row"><span class="grow small muted">حُفظت هذه المحاولة باسم «' + esc(a.student) + '» وظهرت في لوحة المعلم.</span>' +
       '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div></div>';
@@ -2112,10 +2132,12 @@
         : '<div class="card" style="margin-top:12px"><b>البنك فاضٍ.</b><div class="small muted">كل إجابة صحيحة تُخرج سؤالها من البنك بعد أربع مراجعات ناجحة. ابدأ اختبارًا ليظهر هنا ما يحتاج مراجعة.</div><a class="btn sm" style="margin-top:10px" href="#/mock">ابدأ اختبارًا</a></div>') +
       (list.length ? '<h2 class="section-title">الأسئلة</h2>' + list.map((x) =>
         '<div class="card" style="margin-bottom:10px"><div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip">' + x.q.skill + '</span>' +
-        '<span class="chip grey">المراجعة ' + Math.min(4, Math.max(0, (x.box || 1) - 1)) + ' من 4</span>' +
+        '<span class="chip grey">المراجعة ' + Math.min(4, Math.max(1, x.box || 1)) + ' من 4</span>' +
         '<span class="chip' + (x.due <= Date.now() ? ' warn' : '') + '">' + dayText(x.due) + '</span></div>' +
         '<div class="q-text" style="font-size:var(--fs-small);margin-top:8px">' + esc(x.q.q.length > 150 ? x.q.q.slice(0, 150) + '…' : x.q.q) + '</div>' +
-        '<div class="small muted" style="margin-top:6px">الإجابة الصحيحة: ' + esc(x.q.opts[x.q.a]) + '</div></div>').join('') : '');
+        '<div class="small" style="margin-top:6px;color:var(--ok)">الإجابة الصحيحة: ' + esc(x.q.opts[x.q.a]) + '</div>' +
+        (x.q.exp ? '<div class="tiny muted" style="margin-top:6px;line-height:1.9">' + esc(x.q.exp) + '</div>' : '') +
+        '</div>').join('') : '');
 
     const btn = $('#drill-mistakes');
     if (btn) btn.onclick = () => {
