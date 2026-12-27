@@ -419,15 +419,26 @@
     st2.day = today;
   }
 
+  /* تكرار متباعد: كل إجابة صحيحة تنقل السؤال صندوقًا للأمام، والإجابة الخاطئة تعيده للصندوق الأول */
+  const SRS_DAYS = [1, 3, 7, 16];
+  function srsAdvance(id, skill) {
+    const cur = state.mistakes[id];
+    const box = (cur ? (cur.box || 1) : 0) + 1;
+    if (box > SRS_DAYS.length) { delete state.mistakes[id]; return; }
+    const days = SRS_DAYS[box - 1];
+    state.mistakes[id] = { skill: (cur && cur.skill) || skill, n: cur ? cur.n : 1, box: box, at: Date.now(), due: Date.now() + days * 86400000 };
+  }
+  function srsLapse(id, skill) {
+    const cur = state.mistakes[id] || { n: 0 };
+    state.mistakes[id] = { skill: skill, n: (cur.n || 0) + 1, box: 1, at: Date.now(), due: Date.now() + SRS_DAYS[0] * 86400000 };
+  }
+
   function recordAttemptBookkeeping(a) {
     state.mistakes = state.mistakes || {};
     a.items.forEach((it) => {
       const ok = it.choice != null && it.choice === it.correct;
-      if (ok) { if (state.mistakes[it.qid]) delete state.mistakes[it.qid]; }
-      else {
-        const cur = state.mistakes[it.qid] || { n: 0 };
-        state.mistakes[it.qid] = { skill: it.skill, at: Date.now(), n: cur.n + 1 };
-      }
+      if (ok) { if (state.mistakes[it.qid]) srsAdvance(it.qid, it.skill); }
+      else { srsLapse(it.qid, it.skill); }
     });
     state.points = (state.points || 0) + a.correct * 2 + 5;
     bumpStreak();
@@ -436,11 +447,8 @@
 
   function recordDrill(skill, correctIds, wrongIds) {
     state.mistakes = state.mistakes || {};
-    correctIds.forEach((id) => { delete state.mistakes[id]; });
-    wrongIds.forEach((id) => {
-      const cur = state.mistakes[id] || { n: 0, skill: skill };
-      state.mistakes[id] = { skill: skill, at: Date.now(), n: cur.n + 1 };
-    });
+    correctIds.forEach((id) => { if (state.mistakes[id]) srsAdvance(id, skill); });
+    wrongIds.forEach((id) => { srsLapse(id, skill); });
     state.points = (state.points || 0) + correctIds.length * 2;
     bumpStreak();
     persist();
@@ -450,8 +458,13 @@
     const m = state.mistakes || {};
     return Object.keys(m).map((id) => {
       const q = bank().find((x) => x.id === id);
-      return q ? { q: q, n: m[id].n || 1 } : null;
-    }).filter(Boolean);
+      return q ? { q: q, n: m[id].n || 1, box: m[id].box || 1, due: m[id].due || m[id].at || 0 } : null;
+    }).filter(Boolean).sort((a, b) => a.due - b.due);
+  }
+
+  function mistakeDue() {
+    const now = Date.now();
+    return mistakeList().filter((x) => x.due <= now);
   }
 
   /* ================= لوحة الطالب ================= */
@@ -612,7 +625,7 @@
         '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">' + ic('calendar') + '</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
         '<a class="qa qa-wide" href="#/plan"><span class="ico">' + ic('grid') + '</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
         '<a class="qa qa-wide" href="#/daily-question"><span class="ico">' + ic('bell') + '</span><b>سؤال اليوم</b><span>سؤال واحد كل صباح على قناة الصف، مع الشرح هنا مباشرة.</span></a>' +
-        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('bookmark') + '</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? arN(mistakeList().length, Q_FORMS) + ' تنتظر المراجعة.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
+        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('bookmark') + '</span><b>بنك أخطائي</b><span>' + (mistakeDue().length ? arN(mistakeDue().length, Q_FORMS) + ' مستحقة اليوم للمراجعة.' : (mistakeList().length ? 'لا شيء مستحق اليوم — ' + arN(mistakeList().length, Q_FORMS) + ' في البنك.' : 'الأسئلة التي تخطئ فيها تُجمع هنا وتعود على فواصل متزايدة.')) + '</span></a>' +
       '</div>' +
 
       (attempts.length ? '<div class="grid two" style="margin-top:12px">' +
@@ -1008,6 +1021,7 @@
     seedDemoAttempts: seedDemoAttempts,
     recordDrill: recordDrill,
     mistakeList: mistakeList,
+    mistakeDue: mistakeDue,
     riyadhDay: riyadhDay,
     bumpStreak: bumpStreak,
     registerModule: (mod) => { window.QDModules = window.QDModules || []; window.QDModules.push(mod); },
