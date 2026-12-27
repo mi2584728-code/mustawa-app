@@ -188,7 +188,7 @@
   };
   const PUBLIC_VIEWS = ['welcome', 'enter', 'report'];
   const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill'];
-  const STUDENT_BLOCKED = ['teacher', 'school'];
+  const STUDENT_BLOCKED = ['teacher', 'school', 'exam-wizard', 'exams'];
 
   function signIn(email, password) {
     const key = String(email || '').trim().toLowerCase();
