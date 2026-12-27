@@ -20,7 +20,7 @@
   --warn: #9A5A14;
 
   /* ===== المقاسات: ست درجات فقط ===== */
-  --fs-display: clamp(34px, 5.4vw, 60px);
+  --fs-display: clamp(30px, 7.6vw, 60px);
   --fs-title: 36px;
   --fs-heading: 18px;
   --fs-body: 16px;
