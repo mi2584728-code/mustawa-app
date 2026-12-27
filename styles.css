@@ -1423,3 +1423,5 @@ body.testing main { padding-bottom: 24px !important; }
 .pred-bar i { position: absolute; top: 0; bottom: 0; background: var(--brand); border-radius: 999px; }
 .pred-note { margin: 8px 0 0; font-size: var(--fs-label); color: var(--muted); }
 .pred-empty { margin: 8px 0 12px; font-size: var(--fs-small); color: var(--muted); }
+
+.pred-sub { margin: 4px 0 0; font-size: var(--fs-label); color: var(--muted); line-height: 1.7; }
