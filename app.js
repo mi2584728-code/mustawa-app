@@ -403,8 +403,8 @@
         (firstRun
           ? '<p>لم تبدأ بعد. أول اختبار قصير — 12 سؤالًا في 12 دقيقة — يعطيك درجة تقديرية وخطة على أضعف مهاراتك.</p>' +
             '<div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap">' +
-              '<button class="btn gold" id="hero-quick">' + ic('test') + ' ابدأ أول اختبار</button>' +
-              '<button class="btn ghost" id="hero-drill">' + ic('drill') + ' اختر مهارة</button>' +
+              '<button class="btn gold" id="hero-quick">' + ic('target') + ' ابدأ أول اختبار</button>' +
+              '<button class="btn ghost" id="hero-drill">' + ic('loop') + ' اختر مهارة</button>' +
             '</div>'
           : '<p>جاهزيتك محسوبة من محاولاتك ومهاراتك الفرعية.</p>' +
             '<div class="hero-row">' +
@@ -418,12 +418,12 @@
       '</div>' +
 
       '<div class="quick-actions">' +
-        '<a class="qa" href="#/mock"><span class="ico">' + ic('test') + '</span><b>اختبار تجريبي</b><span>40 سؤالًا في 40 دقيقة، بقسمين وبتحليل بعد التسليم.</span></a>' +
-        '<button class="qa" id="qa-drill"><span class="ico">' + ic('drill') + '</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
-        '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">' + ic('live') + '</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
-        '<a class="qa qa-wide" href="#/plan"><span class="ico">' + ic('plan') + '</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
-        '<a class="qa qa-wide" href="#/daily-question"><span class="ico">' + ic('daily') + '</span><b>سؤال اليوم</b><span>سؤال واحد كل صباح على قناة الصف، مع الشرح هنا مباشرة.</span></a>' +
-        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('mistakes') + '</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
+        '<a class="qa" href="#/mock"><span class="ico">' + ic('target') + '</span><b>اختبار تجريبي</b><span>40 سؤالًا في 40 دقيقة، بقسمين وبتحليل بعد التسليم.</span></a>' +
+        '<button class="qa" id="qa-drill"><span class="ico">' + ic('loop') + '</span><b>تدريب على مهارة</b><span>أسئلة من مهارة واحدة، مع الشرح بعد كل سؤال.</span></button>' +
+        '<a class="qa qa-wide" href="' + liveHref + '"' + liveTarget + '><span class="ico">' + ic('calendar') + '</span><b>' + (liveS ? 'انضم للحصة المباشرة' : 'الحصص المباشرة') + '</b><span>' + liveText + '</span></a>' +
+        '<a class="qa qa-wide" href="#/plan"><span class="ico">' + ic('grid') + '</span><b>خطتي اليومية</b><span>' + (state.examDate ? 'باقٍ ' + Math.max(0, Math.round((new Date(state.examDate + 'T12:00:00Z') - new Date(riyadhDay() + 'T12:00:00Z')) / 86400000)) + ' يومًا على اختبارك.' : 'خطة يومية على أضعف مهاراتك حتى موعد الاختبار.') + '</span></a>' +
+        '<a class="qa qa-wide" href="#/daily-question"><span class="ico">' + ic('bell') + '</span><b>سؤال اليوم</b><span>سؤال واحد كل صباح على قناة الصف، مع الشرح هنا مباشرة.</span></a>' +
+        '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('bookmark') + '</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
       '</div>' +
 
       '<div class="grid two" style="margin-top:12px">' +
