@@ -423,11 +423,12 @@
             '<label class="field"><span>البريد الإلكتروني</span>' +
               '<input id="login-email" type="email" dir="ltr" autocomplete="username" placeholder="name@mustawa.sa" value="' + esc(st.lastEmail || '') + '"></label>' +
             '<label class="field"><span>كلمة المرور</span>' +
-              '<input id="login-pass" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••••"></label>' +
+              '<input id="login-pass" type="password" dir="ltr" autocomplete="current-password" required placeholder="••••••••"></label>' +
             '<div class="login-error" id="login-error" role="alert"></div>' +
             '<button class="btn block" id="login-go" type="submit">دخول</button>' +
           '</form>' +
-          '<div class="demo-wrap"><div class="demo-title">حسابات تجريبية جاهزة</div>' + cards + '</div>' +
+          '<div class="demo-wrap"><div class="demo-title">حسابات تجريبية جاهزة</div>' + cards +
+            '<p class="tiny muted" style="margin-top:8px">الضغط على البطاقة يملأ الحقلين فقط، ولا يسجّل الدخول. الدخول يتم بزر «دخول» بعد كلمة المرور.</p></div>' +
           '<p class="tiny muted" style="margin-top:12px">الحسابات والجلسة محلية في هذا المتصفح على موقع ثابت؛ النسخة الكاملة تتحقق من الحساب على خادم.</p>' +
         '</div>' +
       '</section>';
@@ -442,6 +443,10 @@
       A.go(A.homeFor ? A.homeFor(r.role) : '#/');
       A.route();
     };
+    const mail = $('#login-email');
+    if (mail) mail.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); const pw = $('#login-pass'); if (pw) pw.focus(); }
+    });
     const form = $('#login-form');
     if (form) form.onsubmit = (e) => {
       e.preventDefault();
