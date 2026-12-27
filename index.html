@@ -71,6 +71,13 @@
 <script src="landing.js?v=20261227a"></script>
 <script src="views.js?v=20261227a"></script>
 
+<style>
+  /* لا يظهر التنقل قبل أن يقرر التطبيق دور المستخدم */
+  #tabbar, #desktop-nav { visibility: hidden; }
+  html.booted #tabbar, html.booted #desktop-nav { visibility: visible; }
+  body.boot-fail-mode footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--canvas, #FBF8F2); }
+  body.boot-fail-mode #boot-fail { margin: 90px auto 0; }
+</style>
 <div id="boot-fail" hidden style="max-width:560px;margin:24px auto;padding:18px;border:1px solid #E4DCCB;border-radius:14px;background:#fff;font-family:Tajawal,system-ui,sans-serif;direction:rtl;text-align:center">
   <div style="font-weight:800;font-size:18px;color:#0b3a2c;margin-bottom:6px">لم تُحمّل الصفحة كاملة</div>
   <div style="color:#5b6b63;font-size:14px;line-height:1.7">قد يكون الاتصال انقطع في أثناء التحميل. أعد المحاولة، وإن تكرّر الأمر حدّث التطبيق.</div>
@@ -78,16 +85,19 @@
 </div>
 <script>
   (function () {
-    function showFail() { var el = document.getElementById('boot-fail'); if (el) el.hidden = false; }
+    function showFail() { var el = document.getElementById('boot-fail'); if (el) el.hidden = false; document.body.classList.add('boot-fail-mode'); }
     window.addEventListener('error', function (ev) {
       var t = ev && ev.target;
       if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) showFail();
     }, true);
+    function booted() {
+      return !!(window.QDApp && document.querySelector('.view.active'));
+    }
     window.addEventListener('load', function () {
+      if (booted()) { document.documentElement.classList.add('booted'); return; }
       setTimeout(function () {
-        var app = window.QDApp;
-        var view = document.querySelector('.view.active');
-        if (!app || !view) showFail();
+        if (booted()) { document.documentElement.classList.add('booted'); return; }
+        showFail();
       }, 2500);
     });
   })();
