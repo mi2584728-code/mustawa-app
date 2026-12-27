@@ -346,6 +346,7 @@
           '<a class="btn sm soft" href="#/school">لوحة المركز</a>' +
           '<a class="btn sm soft" href="#/daily-question">سؤال اليوم</a>' +
           '<a class="btn sm ghost" href="#/upload-question">سؤال من صورة</a>' +
+          '<a class="btn sm ghost" href="#/worksheet">ورقة عمل للطباعة</a>' +
         '</div>' +
       '</header>' +
 
