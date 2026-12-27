@@ -201,6 +201,7 @@
     if (fn) fn(arg);
 
     document.body.classList.toggle('landing-mode', view === 'welcome' || view === 'enter');
+    document.body.classList.toggle('testing', view === 'test');
     const act = document.getElementById('topbar-action');
     if (act) {
       if (state.entered) {
@@ -703,6 +704,7 @@
         '<span class="chip">' + esc(sec.name) + '</span>' +
         '<span class="small muted">قسم ' + (runner.secIdx + 1) + ' من ' + a.sections.length + '</span>' +
         '<span class="spacer" style="flex:1"></span>' +
+        '<button class="test-exit" id="test-exit" aria-label="خروج من الاختبار">✕</button>' +
         '<span class="timer' + (left <= 120 ? ' low' : '') + '" id="timer">' + fmtClock(left) + '</span>' +
       '</div>' +
       '<div class="progress-line"><i style="width:' + ((posInSec - 1) / secItems.length * 100) + '%"></i></div>' +
@@ -729,6 +731,15 @@
       };
     });
 
+    const exitBtn = $('#test-exit');
+    if (exitBtn) exitBtn.onclick = () => {
+      if (!window.confirm('الخروج من الاختبار؟ لن تُحفظ إجاباتك في هذه المحاولة.')) return;
+      if (runner.timer) clearInterval(runner.timer);
+      runner.active = false;
+      document.body.classList.remove('testing');
+      go('#/');
+      route();
+    };
     $('#skip').onclick = () => { it.choice = null; advance(); };
     $('#next').onclick = () => advance();
   }
