@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&display=swap");
 /* منصة «مستوى» — تنسيق الواجهة. عربي RTL، أولوية للجوال (390px)، أهداف لمس كبيرة. */
 :root {
   /* ===== لوحة الألوان: أخضر أساسي، ذهبي وحيد، ثلاثة رماديات، نجاح، خطأ ===== */
@@ -986,3 +987,6 @@ input:focus, textarea:focus, select:focus { box-shadow: var(--glow); border-colo
   .enter-block, .land2-text h1 .w { opacity: 1 !important; }
   .reveal.pre { opacity: 1; transform: none; }
 }
+
+/* إفصاح واحد فقط عن النسخة التجريبية: داخل الواجهة وفي التذييل، لا شارة في كل رأس. */
+.badge-demo { display: none !important; }
