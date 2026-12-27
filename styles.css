@@ -2,17 +2,17 @@
 /* منصة «مستوى» — تنسيق الواجهة. عربي RTL، أولوية للجوال (390px)، أهداف لمس كبيرة. */
 :root {
   /* ===== لوحة الألوان: أخضر أساسي، ذهبي وحيد، ثلاثة رماديات، نجاح، خطأ ===== */
-  --brand: #0A5145;
-  --brand-dark: #083F36;
-  --brand-soft: #E6F2EE;
-  --brand-ink: #0B2A24;
+  --brand: #006C35;
+  --brand-dark: #005228;
+  --brand-soft: #E9F3EC;
+  --brand-ink: #123024;
   --gold: #B8873B;
   --gold-soft: #FBF3E2;
-  --ink: #0E1F1A;
-  --ink-2: #33473F;
-  --muted: #556A61;
-  --line: #E1E8E2;
-  --bg: #F4F7F4;
+  --ink: #14211B;
+  --ink-2: #3A4A40;
+  --muted: #5F6E63;
+  --line: #E8E1D4;
+  --bg: #FBF8F2;
   --card: #FFFFFF;
   --ok: #1B7F52;
   --bad: #B3261E;
@@ -31,20 +31,22 @@
   --r-chip: 999px;
   --r-control: 12px;
   --r-card: 16px;
-  --r-panel: 24px;
+  --r-panel: 28px;
   --r-sm: var(--r-control);
   --r-md: var(--r-card);
   --r-lg: var(--r-panel);
   --radius: var(--r-md);
   --radius-sm: var(--r-sm);
   --radius-lg: var(--r-lg);
-  --night-1: #06201c;
-  --night-2: #0a3a32;
-  --night-3: #0d4a40;
-  --mint: #a9f0d8;
-  --sh-1: 0 1px 2px rgba(16, 35, 31, .05), 0 10px 30px -18px rgba(16, 35, 31, .25);
-  --sh-2: 0 18px 44px -24px rgba(10, 74, 64, .45);
-  --glow: 0 18px 40px -22px rgba(18, 161, 132, .55);
+  --night-1: #04251B;
+  --night-2: #063324;
+  --night-3: #0A4630;
+  --mint: #CFE9D8;
+  --sand: #FBF8F2;
+  --sand-2: #F4EEE1;
+  --sh-1: 0 1px 2px rgba(80, 62, 30, .05), 0 10px 28px -20px rgba(80, 62, 30, .22);
+  --sh-2: 0 20px 46px -26px rgba(70, 52, 20, .30);
+  --glow: 0 18px 40px -22px rgba(0, 108, 53, .35);
   --shadow: var(--sh-1);
   --shadow-sm: var(--sh-1);
 
@@ -873,7 +875,7 @@ input:focus, textarea:focus, select:focus { box-shadow: var(--glow); border-colo
   border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; color: #e9f7f2;
 }
 .land2-text h1 { font-size: var(--fs-display); line-height: 1.15; letter-spacing: -.5px; font-weight: 900; margin: 14px 0 0; color: #fff; }
-.land2-text h1 em, .land2-text h1 em .w {
+.land2-text h1 em {
   font-style: normal;
   background: linear-gradient(95deg, #a9f0d8, #e7d29a);
   -webkit-background-clip: text; background-clip: text;
@@ -1185,3 +1187,40 @@ details[open] .pm::after { transform: translate(-50%, -50%) rotate(0deg); }
   .browser-body { padding: 18px; }
   .browser { min-height: 380px; }
 }
+
+/* =====================================================================
+   هوية سعودية: رمل دافئ، أخضر سعودي، ذهب، ونقش هندسي خفيف.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Almarai:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@600;700&display=swap");
+
+:root {
+  --font-display: 'Almarai', 'IBM Plex Sans Arabic', 'Cairo', 'Tajawal', sans-serif;
+}
+
+/* النقش: نجمة ثمانية متكررة، 3٪ فقط، تُقرأ كنسيج لا كزخرفة */
+.motif {
+  position: relative;
+}
+.motif::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23006C35' stroke-opacity='0.16' stroke-width='1'%3E%3Cpath d='M36 6 44 22 60 18 56 34 72 42 56 50 60 66 44 62 36 78 28 62 12 66 16 50 0 42 16 34 12 18 28 22Z' transform='translate(0 -6) scale(1)'/%3E%3Cpath d='M36 18 41 31 54 36 41 41 36 54 31 41 18 36 31 31Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 144px 144px;
+  opacity: .28;
+}
+.motif-dark::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23CFE9D8' stroke-opacity='0.10' stroke-width='1'%3E%3Cpath d='M36 6 44 22 60 18 56 34 72 42 56 50 60 66 44 62 36 78 28 62 12 66 16 50 0 42 16 34 12 18 28 22Z'/%3E%3Cpath d='M36 18 41 31 54 36 41 41 36 54 31 41 18 36 31 31Z'/%3E%3C/g%3E%3C/svg%3E"); opacity: .30; }
+.motif > * { position: relative; }
+
+/* أسطح أنعم: حدود أقل، حشو أوسع، زوايا أكبر */
+.card, .lvl1, .lvl2 { border-color: #EFE8DA; }
+.lvl2 { padding: var(--sp-6); box-shadow: var(--sh-1); }
+.lvl3 { border-radius: var(--r-panel); padding: 30px; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #006C35, #CFE9D8) border-box; }
+.land2-hero { background: radial-gradient(120% 100% at 80% 0%, #0A4630 0%, #063324 45%, #04251B 100%), radial-gradient(60% 60% at 25% 80%, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 70%); }
+.land2-stats { background: transparent; }
+.lstat b { color: var(--brand); }
+.land2-how { background: transparent; }
+.land2-final .final-inner { background: radial-gradient(120% 100% at 80% 0%, #0A4630 0%, #063324 45%, #04251B 100%); }
+.land2-footer { background: linear-gradient(180deg, #04251B, #031A13); }
+.land2-faq, .land2-skills { background: transparent; }
+.land2-section-sand { background: var(--sand-2); border-radius: var(--r-panel); padding: 28px 16px; max-width: 1240px; margin-inline: auto; }
+h1, h2, .land2-h2, .kpi .value, .plan-price, .lic { letter-spacing: 0; }
+h1, .land2-text h1, .final-inner h2, .score-hero .big { font-weight: 800; }
