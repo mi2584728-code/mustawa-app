@@ -1436,9 +1436,10 @@ body.testing main { padding-bottom: 24px !important; }
 .sheet-key { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; font-size: var(--fs-small); }
 .sheet-foot { margin-top: 16px; font-size: var(--fs-label); color: var(--muted); }
 @media print {
-  .no-print, .topbar, .tabbar, footer, .demo-line { display: none !important; }
+  .no-print, .topbar, .tabbar, footer, .demo-line, .page-shell, .eyebrow { display: none !important; }
+  .sheet-key { page-break-inside: avoid; }
   .sheet { border: 0; padding: 0; margin: 0; }
-  body { background: #fff; }
+  html, body, main, .view { background: #fff !important; }
   .view:not(.active) { display: none !important; }
 }
 
