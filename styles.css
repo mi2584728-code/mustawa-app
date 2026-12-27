@@ -1316,3 +1316,12 @@ body.testing main { padding-bottom: 24px !important; }
 .plan-card .plan-price { font-size: 36px; }
 .plan-card .plan-price small { display: block; font-size: var(--fs-label); color: var(--muted); margin-top: 2px; }
 @media (min-width: 1024px) { .plan-grid { align-items: stretch; } }
+
+/* ---------- هيكل صفحة موحّد لكل شاشات التطبيق ---------- */
+.page-shell { display: grid; gap: 6px; margin-bottom: 16px; }
+.page-shell h1 { font-size: var(--fs-title); line-height: 1.25; margin: 2px 0 0; }
+.page-sub { color: var(--muted); font-size: var(--fs-small); margin: 0; }
+.kpi { background: #fff; border: 1px solid #EFE8DA; border-radius: var(--r-card); box-shadow: var(--sh-1); padding: 14px 16px; }
+.kpi .value { font-family: var(--font-display); font-weight: 900; color: var(--brand-dark); }
+.student-row .rank { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); }
+.student-row .rank.top { background: var(--brand); color: #fff; }
