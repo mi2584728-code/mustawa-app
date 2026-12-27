@@ -1366,3 +1366,26 @@ body.testing main { padding-bottom: 24px !important; }
 .demo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--fs-small); color: var(--ink-2); }
 .demo-pass { font-family: var(--font-display); font-weight: 700; letter-spacing: .5px; background: var(--brand-soft); color: var(--brand-dark); border-radius: 999px; padding: 2px 10px; }
 .enter2-form h1 { font-size: var(--fs-title); }
+.demo-hint { font-size: var(--fs-label); color: var(--muted); }
+.demo-row { justify-content: flex-start; }
+
+/* ---------- معالج الاختبار ---------- */
+.wiz-steps { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+.wiz-step { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: var(--fs-label); color: var(--muted); white-space: nowrap; }
+.wiz-step .n { width: 18px; height: 18px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 10px; }
+.wiz-step.on { border-color: var(--brand); color: var(--brand-dark); font-weight: 700; }
+.wiz-step.on .n { background: var(--brand); color: #fff; }
+.wiz-step.done .n { background: var(--brand); color: #fff; }
+.wiz-h { font-size: var(--fs-heading); margin-bottom: 4px; }
+.wiz-or { margin: 14px 0 6px; font-size: var(--fs-label); color: var(--muted); }
+.wiz-q { border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px; margin-bottom: 10px; background: #fff; }
+.wiz-stem, .wiz-opt { width: 100%; border: 1px solid var(--line); border-radius: var(--r-control); padding: 8px 10px; font-family: inherit; font-size: var(--fs-small); }
+.wiz-unp { border: 1px dashed #e6d9bd; background: #fdf8ee; border-radius: var(--r-card); padding: 12px; margin-bottom: 8px; }
+.wiz-toggle { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: var(--fs-small); }
+.wiz-toggle:first-of-type { border-top: 0; }
+.wiz-roster { display: grid; gap: 6px; margin-top: 10px; max-height: 260px; overflow: auto; }
+.wiz-student { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-control); font-size: var(--fs-small); }
+.wiz-sum { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 12px 0; }
+.wiz-sum b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 24px; color: var(--brand-dark); }
+.exam-row { margin-bottom: 12px; }
+@media (min-width: 1024px) { .wiz-sum { grid-template-columns: repeat(4, 1fr); } }
