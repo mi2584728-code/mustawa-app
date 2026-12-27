@@ -1389,3 +1389,15 @@ body.testing main { padding-bottom: 24px !important; }
 .wiz-sum b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 24px; color: var(--brand-dark); }
 .exam-row { margin-bottom: 12px; }
 @media (min-width: 1024px) { .wiz-sum { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---------- شريط خطوات المعالج ---------- */
+.wiz-stepbar { display: grid; gap: 6px; margin-bottom: 14px; }
+.wiz-progress { font-size: var(--fs-label); color: var(--muted); }
+.wiz-steps { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scroll-behavior: smooth; }
+/* ---------- محرك الاختبار ---------- */
+.exam-shell { display: grid; gap: 12px; }
+.exam-head { display: flex; align-items: center; gap: 8px; }
+.q-card { background: #fff; border: 1px solid #EFE8DA; border-radius: var(--r-panel); padding: 18px; box-shadow: var(--sh-1); }
+.progress-line { height: 6px; border-radius: 999px; background: #ece6d9; overflow: hidden; }
+.progress-line i { display: block; height: 100%; background: var(--brand); border-radius: 999px; transition: width 300ms var(--ease); }
+.q-meta { display: flex; gap: 8px; margin-bottom: 10px; }
