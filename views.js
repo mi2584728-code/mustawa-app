@@ -1982,27 +1982,38 @@
   /* ================= بنك الأخطاء ================= */
   function renderMistakes() {
     const list = A.mistakeList ? A.mistakeList() : [];
+    const due = A.mistakeDue ? A.mistakeDue() : list;
     const bySkill = {};
     list.forEach((x) => { bySkill[x.q.skill] = (bySkill[x.q.skill] || 0) + 1; });
     const chips = Object.keys(bySkill).map((s) => '<span class="chip">' + s + ' · ' + bySkill[s] + '</span>').join(' ');
+    const dayText = (ts) => {
+      const d = Math.ceil((ts - Date.now()) / 86400000);
+      if (d <= 0) return 'مستحق الآن';
+      if (d === 1) return 'غدًا';
+      if (d === 2) return 'بعد يومين';
+      return 'بعد ' + arN(d, { one: 'يوم', two: 'يومين', few: 'أيام', many: 'يومًا' });
+    };
 
     $('#mistakes-body').innerHTML = '' +
       '<h1 style="font-size:var(--fs-title)">بنك الأخطاء</h1>' +
-      '<p class="small muted" style="margin-top:4px">كل سؤال أخطأت فيه يعود إليك هنا حتى تتقنه، ثم يُحذف تلقائيًا.</p>' +
+      '<p class="small muted" style="margin-top:4px">كل سؤال أخطأت فيه يعود إليك على فواصل متزايدة — بعد يوم، ثم ثلاثة، ثم سبعة — ويخرج من البنك بعد أن تثبت إتقانه.</p>' +
       (list.length
-        ? '<div class="card" style="margin-top:12px"><div class="row"><div class="grow"><b>' + list.length + ' سؤالًا في البنك</b><div class="row" style="margin-top:6px;gap:5px">' + chips + '</div></div>' +
-          '<button class="btn" id="drill-mistakes">تدرّب على أخطائي</button></div></div>'
-        : '<div class="card" style="margin-top:12px"><b>البنك فاضٍ.</b><div class="small muted">كل إجابة صحيحة في الاختبار أو التدريب تُخرج سؤالها من البنك. ابدأ اختبارًا ليظهر هنا ما يحتاج مراجعة.</div><a class="btn sm" style="margin-top:10px" href="#/mock">ابدأ اختبارًا</a></div>') +
+        ? '<div class="card" style="margin-top:12px"><div class="row" style="flex-wrap:wrap;gap:10px"><div class="grow">' +
+            '<b>' + arN(list.length, Q_FORMS) + ' في البنك</b>' +
+            '<div class="row" style="margin-top:6px;gap:5px">' + (due.length ? '<span class="chip warn">' + arN(due.length, Q_FORMS) + ' مستحق اليوم</span>' : '<span class="chip ok">لا شيء مستحق اليوم</span>') + chips + '</div></div>' +
+            (due.length ? '<button class="btn" id="drill-mistakes">راجع المستحق (' + due.length + ')</button>' : '<button class="btn ghost" id="drill-mistakes">تدرّب على الكل</button>') + '</div></div>'
+        : '<div class="card" style="margin-top:12px"><b>البنك فاضٍ.</b><div class="small muted">كل إجابة صحيحة تُخرج سؤالها من البنك بعد ثلاث مراجعات ناجحة. ابدأ اختبارًا ليظهر هنا ما يحتاج مراجعة.</div><a class="btn sm" style="margin-top:10px" href="#/mock">ابدأ اختبارًا</a></div>') +
       (list.length ? '<h2 class="section-title">الأسئلة</h2>' + list.map((x) =>
-        '<div class="card" style="margin-bottom:10px"><div class="row"><span class="chip">' + x.q.skill + '</span>' +
-        '<span class="chip bad">تكرر ' + x.n + ' مرة</span></div>' +
+        '<div class="card" style="margin-bottom:10px"><div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip">' + x.q.skill + '</span>' +
+        '<span class="chip grey">المراجعة ' + Math.min(3, Math.max(0, (x.box || 1) - 1)) + ' من 3</span>' +
+        '<span class="chip' + (x.due <= Date.now() ? ' warn' : '') + '">' + dayText(x.due) + '</span></div>' +
         '<div class="q-text" style="font-size:var(--fs-small);margin-top:8px">' + esc(x.q.q.length > 150 ? x.q.q.slice(0, 150) + '…' : x.q.q) + '</div>' +
         '<div class="small muted" style="margin-top:6px">الإجابة الصحيحة: ' + esc(x.q.opts[x.q.a]) + '</div></div>').join('') : '');
 
     const btn = $('#drill-mistakes');
     if (btn) btn.onclick = () => {
-      const qs = list.map((x) => x.q);
-      startDrill('أخطائي', qs, 'تدريب على أخطائي');
+      const qs = (due.length ? due : list).map((x) => x.q);
+      startDrill('أخطائي', qs, due.length ? 'مراجعة المستحق اليوم' : 'تدريب على أخطائي');
     };
   }
 
