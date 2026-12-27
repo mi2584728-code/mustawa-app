@@ -10,6 +10,7 @@
   const SECTIONS = D.SECTIONS;
   const SKILL_NAMES = Object.keys(SKILLS);
   const STORE = 'mustawa_state_v1';
+  const SESS = 'mustawa_session_v1';
   const LETTERS = ['أ', 'ب', 'ج', 'د'];
   const SHORT = {
     'التناظر اللفظي': 'التناظر', 'إكمال الجمل': 'إكمال الجمل', 'الخطأ السياقي': 'الخطأ السياقي',
@@ -86,11 +87,32 @@
         if (typeof state.points !== 'number') state.points = 0;
         if (!Array.isArray(state.activity)) state.activity = [];
         if (typeof state.examDate !== 'string') state.examDate = '';
+        restoreSession();
         return;
       }
     } catch (e) { /* تجاهل التخزين التالف */ }
     state = freshState();
+    restoreSession();
     persist();
+  }
+
+  /* الجلسة تُقرأ من جلسة المتصفح فقط، وتُشتق منها هوية الحساب ودوره.
+     لا دور من حالة محفوظة، ولا دور افتراضي، ولا دور من الرابط. */
+  function restoreSession() {
+    let s = null;
+    try { s = JSON.parse(sessionStorage.getItem(SESS) || 'null'); } catch (e) { s = null; }
+    const acc = s && s.email ? ACCOUNTS[String(s.email).toLowerCase()] : null;
+    if (!s || !acc) {
+      state.session = null;
+      state.role = 'student';
+      state.student = '';
+      state.entered = false;
+      return;
+    }
+    state.session = { email: String(s.email).toLowerCase(), role: acc.role, name: acc.name, at: s.at || Date.now() };
+    state.role = acc.role;
+    state.student = acc.name;
+    state.entered = true;
   }
 
   function persist() {
@@ -201,13 +223,17 @@
     state.role = acc.role;
     state.student = acc.name;
     state.entered = true;
+    try { sessionStorage.setItem(SESS, JSON.stringify(state.session)); } catch (e) { /* تجاهل */ }
     persist();
     return { ok: true, role: acc.role };
   }
 
   function signOut() {
     state.session = null;
+    state.role = 'student';
+    state.student = '';
     state.entered = false;
+    try { sessionStorage.removeItem(SESS); } catch (e) { /* تجاهل */ }
     persist();
   }
 
@@ -257,6 +283,13 @@
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.getAttribute('data-nav') === navKey);
     });
+    /* شريط التنقل العلوي لا يعرض وجهة تخص الدور الآخر */
+    const rl = state.session ? state.session.role : null;
+    document.querySelectorAll('#desktop-nav [data-nav]').forEach((a) => {
+      const k = a.getAttribute('data-nav');
+      const hide = (rl === 'student' && k === 'teacher') || (rl === 'teacher' && (k === 'home' || k === 'mock')) || (!rl && k !== 'pricing');
+      a.style.display = hide ? 'none' : '';
+    });
     syncTabbar();
 
     const fn = VIEWS[view] || moduleView(view);
@@ -287,7 +320,7 @@
     const role = state.session ? state.session.role : null;
     bar.querySelectorAll('[data-nav]').forEach((a) => {
       const k = a.getAttribute('data-nav');
-      const hide = (role === 'teacher' && (k === 'home' || k === 'mock')) || (role === 'student' && k === 'teacher');
+      const hide = (role === 'teacher' && (k === 'home' || k === 'mock')) || (role !== 'teacher' && k === 'teacher');
       a.style.display = hide ? 'none' : '';
     });
     let out = bar.querySelector('[data-nav="out"]');
