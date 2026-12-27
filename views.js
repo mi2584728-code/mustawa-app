@@ -414,7 +414,8 @@
         const url = studentReportLink(c);
         A.openModal('<h3>رابط ولي الأمر — ' + esc(c.name) + '</h3>' +
           '<p class="small muted">يفتح تقريرًا لهذا الطالب وحده: الجاهزية، المهارات، وأضعف مهارة. لا أسماء أخرى ولا بقية المنصة.</p>' +
-          '<div class="link-box" style="margin-top:10px"><input id="parent-url" type="text" readonly value="' + esc(url) + '"></div>' +
+          '<div class="link-box" style="margin-top:10px"><input id="parent-url" type="text" readonly dir="ltr" style="text-align:left" value="' + esc(url) + '"></div>' +
+          '<div class="tiny muted" style="margin-top:6px;word-break:break-all" dir="ltr">' + esc(url) + '</div>' +
           '<div class="row" style="margin-top:10px"><button class="btn sm" id="copy-parent">انسخ الرابط</button>' +
           '<a class="btn sm ghost" href="' + esc(url) + '" target="_blank" rel="noopener">افتحه</a></div>');
         const cp = $('#copy-parent');
@@ -2038,6 +2039,53 @@
   }
 
   /* ================= بنك الأخطاء ================= */
+
+  /* ================= ورقة عمل قابلة للطباعة ================= */
+  const SHEET = { n: 20, key: true, from: '' };
+
+  function sheetPool() {
+    const exams = (st().exams || []);
+    if (SHEET.from) {
+      const ex = exams.find((x) => x.id === SHEET.from);
+      if (ex) return ex.bank.slice();
+    }
+    return bank().slice();
+  }
+
+  function renderWorksheet() {
+    ensureView('worksheet', 'sheet-body');
+    const pool = sheetPool();
+    const count = Math.max(1, Math.min(pool.length, SHEET.n));
+    const qs = pool.slice(0, count);
+    const exams = (st().exams || []);
+    $('#sheet-body').innerHTML = '' +
+      '<header class="page-shell"><span class="eyebrow">طباعة</span><h1>ورقة عمل</h1>' +
+      '<p class="page-sub">أسئلة مرتبة بمساحة للإجابة، ومفتاح إجابات في آخر الورقة. اطبعها أو احفظها PDF من نافذة الطباعة.</p></header>' +
+      '<div class="card no-print"><div class="row" style="gap:10px;flex-wrap:wrap">' +
+        '<label class="field" style="margin:0"><span>عدد الأسئلة</span><input id="sheet-n" type="number" min="1" max="' + pool.length + '" value="' + count + '"></label>' +
+        (exams.length ? '<label class="field" style="margin:0"><span>المصدر</span><select id="sheet-from"><option value="">كل البنك</option>' +
+          exams.map((e) => '<option value="' + esc(e.id) + '"' + (SHEET.from === e.id ? ' selected' : '') + '>' + esc(e.title) + '</option>').join('') + '</select></label>' : '') +
+        '<label class="wiz-toggle" style="align-self:end"><input type="checkbox" id="sheet-key"' + (SHEET.key ? ' checked' : '') + '><span>مفتاح الإجابات</span></label>' +
+        '<button class="btn" id="sheet-print" style="align-self:end">اطبع أو احفظ PDF</button>' +
+      '</div></div>' +
+      '<div class="sheet" id="sheet-printable">' +
+        '<div class="sheet-head"><b>مستوى — ورقة عمل القدرات</b><span>' + arN(qs.length, Q_FORMS) + '</span></div>' +
+        qs.map((q, i) => '<div class="sheet-q"><div class="sheet-stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' +
+          '<div class="sheet-opts">' + q.opts.map((o, j) => '<span>' + LETTERS[j] + ') ' + esc(o) + '</span>').join('') + '</div>' +
+          '<div class="sheet-line"></div></div>').join('') +
+        (SHEET.key ? '<div class="sheet-key"><b>مفتاح الإجابات</b><div>' + qs.map((q, i) => (i + 1) + ' — ' + LETTERS[q.a]).join(' · ') + '</div></div>' : '') +
+        '<div class="sheet-foot">الأسئلة من تأليفنا بأسلوب اختبار القدرات العام — لا تنقل أسئلة هيئة تقويم التعليم والتدريب.</div>' +
+      '</div>';
+    const n = $('#sheet-n');
+    if (n) n.onchange = () => { SHEET.n = Math.max(1, Math.min(pool.length, Number(n.value) || 1)); renderWorksheet(); };
+    const from = $('#sheet-from');
+    if (from) from.onchange = () => { SHEET.from = from.value; renderWorksheet(); };
+    const key = $('#sheet-key');
+    if (key) key.onchange = () => { SHEET.key = key.checked; renderWorksheet(); };
+    const pr = $('#sheet-print');
+    if (pr) pr.onclick = () => window.print();
+  }
+
   function renderMistakes() {
     const list = A.mistakeList ? A.mistakeList() : [];
     const due = A.mistakeDue ? A.mistakeDue() : list;
@@ -2110,6 +2158,7 @@
   A.renderDaily = renderDaily;
   if (A.registerModule) A.registerModule({ id: 'daily-question', render: renderDaily });
   if (A.registerModule) A.registerModule({ id: 'placement', render: renderPlacement });
+  if (A.registerModule) A.registerModule({ id: 'worksheet', render: renderWorksheet });
   A.dailyQuestion = dailyQuestion;
   A.telegramText = telegramText;
   A.icon = icon;
