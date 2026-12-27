@@ -393,8 +393,17 @@
 
   function renderEnter() {
     const st = A.state();
-    const role = st.role || 'student';
-    const check = '<span class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>';
+    const accounts = A.ACCOUNTS || {};
+    const cards = [
+      { key: 'teacher@mustawa.sa', label: 'حساب المعلم', role: 'المدرس' },
+      { key: 'student@mustawa.sa', label: 'حساب الطالب', role: 'الطالب' }
+    ].filter((c) => accounts[c.key]).map((c) =>
+      '<button type="button" class="demo-acc" data-email="' + c.key + '" data-pass="' + accounts[c.key].password + '">' +
+        '<span class="demo-role">' + c.label + '</span>' +
+        '<span class="demo-row"><b dir="ltr">' + c.key + '</b></span>' +
+        '<span class="demo-row"><span class="demo-pass" dir="ltr">' + accounts[c.key].password + '</span><span class="tiny muted">اضغط للتعبئة</span></span>' +
+      '</button>').join('');
+
     $('#enter-body').innerHTML = '' +
       '<section class="enter2">' +
         '<aside class="enter2-side">' +
@@ -406,43 +415,48 @@
           '<p class="enter2-proof">كل نتيجة تنتهي بخطوة: أضعف مهارة، ثم تدريب عليها، ثم اختبار جديد.</p>' +
         '</aside>' +
         '<div class="enter2-form">' +
-          '<h1>اختر دورك وادخل</h1>' +
-          '<p class="small muted">نسخة تجريبية: لا حساب ولا كلمة مرور، والبيانات على متصفحك فقط.</p>' +
-          '<div class="role-rows">' +
-            '<button class="role-row' + (role === 'student' ? ' on' : '') + '" data-role="student">' +
-              '<span class="tile">' + (A.icon ? A.icon('user') : '') + '</span>' +
-              '<span class="role-txt"><b>طالب</b><small>اختبار، تحليل، تدريب</small></span>' + check + '</button>' +
-            '<button class="role-row' + (role === 'teacher' ? ' on' : '') + '" data-role="teacher">' +
-              '<span class="tile">' + (A.icon ? A.icon('board') : '') + '</span>' +
-              '<span class="role-txt"><b>معلم</b><small>طلاب، بنك أسئلة، حصص</small></span>' + check + '</button>' +
-          '</div>' +
-          '<label class="field"><span>الاسم</span>' +
-            '<input id="enter-name" type="text" maxlength="40" placeholder="مثال: عبدالله الحربي" value="' + esc(st.student || '') + '"></label>' +
-          '<button class="btn block" id="enter-go">دخول</button>' +
-          '<div class="tiny muted" style="margin-top:10px">يفتح الدخول لوحة الطالب أو لوحة المعلم مباشرة.</div>' +
+          '<span class="eyebrow">تسجيل الدخول</span>' +
+          '<h1>ادخل إلى حسابك</h1>' +
+          '<p class="small muted">حساب المعلم يفتح لوحة الصف والمركز، وحساب الطالب يفتح الاختبار والتدريب.</p>' +
+          '<form id="login-form" novalidate>' +
+            '<label class="field"><span>البريد الإلكتروني</span>' +
+              '<input id="login-email" type="email" dir="ltr" autocomplete="username" placeholder="name@mustawa.sa" value="' + esc(st.lastEmail || '') + '"></label>' +
+            '<label class="field"><span>كلمة المرور</span>' +
+              '<input id="login-pass" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••••"></label>' +
+            '<div class="login-error" id="login-error" role="alert"></div>' +
+            '<button class="btn block" id="login-go" type="submit">دخول</button>' +
+          '</form>' +
+          '<div class="demo-wrap"><div class="demo-title">حسابات تجريبية جاهزة</div>' + cards + '</div>' +
+          '<p class="tiny muted" style="margin-top:12px">الحسابات والجلسة محلية في هذا المتصفح على موقع ثابت؛ النسخة الكاملة تتحقق من الحساب على خادم.</p>' +
         '</div>' +
       '</section>';
 
-    let chosen = role;
-    $('#enter-body').querySelectorAll('[data-role]').forEach((b) => {
-      b.onclick = () => {
-        chosen = b.getAttribute('data-role');
-        $('#enter-body').querySelectorAll('[data-role]').forEach((x) => x.classList.remove('on'));
-        b.classList.add('on');
-      };
-    });
-    const go = () => {
-      const st2 = A.state();
-      const name = ($('#enter-name').value || '').trim();
-      st2.role = chosen;
-      st2.entered = true;
-      if (name) st2.student = name;
-      A.persist();
-      A.go(chosen === 'teacher' ? '#/teacher' : '#/');
+    const err = (m) => {
+      const el = $('#login-error');
+      if (el) { el.textContent = m || ''; el.style.display = m ? 'block' : 'none'; }
+    };
+    const submit = (email, pass) => {
+      const r = A.signIn ? A.signIn(email, pass) : { ok: false, error: 'تعذّر الدخول.' };
+      if (!r.ok) { err(r.error); return; }
+      A.go(A.homeFor ? A.homeFor(r.role) : '#/');
       A.route();
     };
-    $('#enter-go').onclick = go;
-    $('#enter-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    const form = $('#login-form');
+    if (form) form.onsubmit = (e) => {
+      e.preventDefault();
+      const email = ($('#login-email').value || '').trim();
+      const pass = $('#login-pass').value || '';
+      if (!email || !pass) { err('أدخل البريد وكلمة المرور.'); return; }
+      submit(email, pass);
+    };
+    $('#enter-body').querySelectorAll('.demo-acc').forEach((b) => {
+      b.onclick = () => {
+        $('#login-email').value = b.getAttribute('data-email');
+        $('#login-pass').value = b.getAttribute('data-pass');
+        err('');
+        $('#login-pass').focus();
+      };
+    });
     bindScene();
     observeReveals();
   }
