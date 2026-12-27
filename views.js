@@ -11,6 +11,32 @@
   const bank = () => A.bank();
   const st = () => A.state();
 
+  /* ================= الأيقونات: مجموعة واحدة، شبكة 24، سماكة 1.75 ================= */
+  const ICON_PATHS = {
+    test: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    drill: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
+    live: '<rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/>',
+    plan: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/>',
+    mistakes: '<path d="M4 9a8 8 0 1 1 1.6 6"/><path d="M4 4.5V9h4.5"/>',
+    daily: '<path d="M20.5 12.5c0 4-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4 21l1.3-3.6C4.1 16.1 3.5 14.4 3.5 12.5c0-4 3.8-7 8.5-7s8.5 3 8.5 7Z"/><path d="M8.5 12h7"/>',
+    school: '<path d="M3.5 20.5h17"/><path d="M5.5 20.5V10l6.5-5 6.5 5v10.5"/><path d="M10 20.5v-5h4v5"/>',
+    upload: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5 10 12l4 4 2.5-2.5 3 3"/>',
+    gift: '<rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M3.5 13.5h17M12 9v11.5"/><path d="M12 9c-1.6-3-6-3.4-6-1s4.4 1 6 1Zm0 0c1.6-3 6-3.4 6-1s-4.4 1-6 1Z"/>',
+    spark: '<path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5 10.1 12.8 4.5 10.9 10.1 9Z"/>',
+    mada: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/>',
+    apple: '<path d="M15.5 3.5c.2 1.6-.5 3-1.5 4-.9.9-2.2 1.4-3.4 1.3-.2-1.6.6-3 1.5-3.9 1-1 2.3-1.5 3.4-1.4Z"/><path d="M12 9.5c1.5 0 2.3.7 3.3.7 1 0 2.2-.8 3.2-.8 1.6 0 2.6 1.7 2.6 3.3 0 2.6-1.9 6.3-3.6 6.3-.9 0-1.4-.6-2.4-.6s-1.6.6-2.4.6c-1.7 0-3.9-3.9-3.9-6.6 0-2.2 1.5-3.6 3.2-3.6Z"/>',
+    stc: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5c1 1 2.1 1.5 3.5 1.5s2.4-.5 3.4-1.4"/><path d="M9 10.5h6"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>'
+  };
+
+  function icon(name, cls) {
+    const d = ICON_PATHS[name];
+    if (!d) return '';
+    return '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>';
+  }
+
   const shuffle = (arr) => {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -281,7 +307,7 @@
 
     const html = '' +
       '<div class="card">' +
-        '<div class="row"><div class="grow"><h1 style="font-size:19px">لوحة المعلم</h1>' +
+        '<div class="row"><div class="grow"><h1 style="font-size:var(--fs-heading)">لوحة المعلم</h1>' +
         '<div class="small muted">أ. عبدالرحمن الزهراني · القدرات</div></div>' +
         '<span class="badge-demo">بيانات تجريبية</span></div>' +
         '<div class="row" style="margin-top:8px"><a class="btn sm soft" href="#/school">لوحة المركز</a><a class="btn sm soft" href="#/daily-question">سؤال اليوم على تيليجرام</a></div>' +
@@ -291,7 +317,7 @@
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + list.length + '</div></div>' +
         '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small> / 100</small></div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div></div>' +
-        '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:15px">' + (weakest || '—') + '</div></div>' +
+        '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest || '—') + '</div></div>' +
       '</div>' +
 
       '<div class="card" style="margin-top:12px">' +
@@ -562,7 +588,7 @@
         (status === 'ready' ? '<span class="chip gold">جاهزة للبدء</span>' :
           (status === 'ended' ? '<span class="chip grey">انتهت</span>' : '<span class="chip">قادمة</span>'));
       return '<div class="card">' +
-        '<div class="row"><div class="grow"><h3 style="font-size:15.5px">' + esc(s.title) + '</h3>' +
+        '<div class="row"><div class="grow"><h3 style="font-size:var(--fs-body)">' + esc(s.title) + '</h3>' +
         '<div class="small muted">' + esc(s.skill) + ' · ' + esc(s.teacher) + '</div></div>' + chip + '</div>' +
         '<div class="row" style="margin-top:10px"><span class="chip grey">' + fmtDay(s.start) + ' · ' + fmtTime(s.start) + '</span>' +
         '<span class="chip grey">' + s.minutes + ' دقيقة</span><span style="flex:1"></span>' +
@@ -572,7 +598,7 @@
     };
 
     $('#live-body').innerHTML = '' +
-      '<h1 style="font-size:20px">الحصص المباشرة</h1>' +
+      '<h1 style="font-size:var(--fs-title)">الحصص المباشرة</h1>' +
       '<p class="small muted" style="margin-top:4px">المعلم يبدأ الحصة بضغطة واحدة، والمنصة تولّد رابط غرفة خاصًا بها وترسله لكل طالب.</p>' +
       '<div class="notice" style="margin-top:12px">الغرفة على سيرفر Jitsi العام المجاني (meet.jit.si): بلا تطبيق وبلا حساب للطلاب. المعلم يفتحها من حسابه في جوجل. الحصص هناك محدودة بـ95 دقيقة منذ أكتوبر 2026.</div>' +
       (sessions.length ? '<h2 class="section-title">الحصص</h2>' + sessions.map(card).join('') : '<div class="card" style="margin-top:12px"><div class="small muted">لا حصص. جدول حصة من لوحة المعلم.</div></div>');
@@ -592,11 +618,11 @@
         '<div class="row" style="margin-bottom:10px"><a class="btn sm ghost" href="#/live">← الحصص</a><span style="flex:1"></span>' +
         '<span class="chip ' + (status === 'ended' ? 'grey' : (status === 'ready' ? 'gold' : '')) + '">' +
         (status === 'ended' ? 'انتهت' : (status === 'ready' ? 'جاهزة للبدء' : 'لم تبدأ')) + '</span></div>' +
-        '<h1 style="font-size:17px">' + esc(s.title) + '</h1>' +
+        '<h1 style="font-size:var(--fs-heading)">' + esc(s.title) + '</h1>' +
         '<div class="small muted">' + esc(s.teacher) + ' · ' + esc(s.skill) + ' · ' + fmtDay(s.start) + ' ' + fmtTime(s.start) + ' · ' + s.minutes + ' دقيقة</div>' +
         '<div class="card" style="margin-top:14px;text-align:center;padding:22px 16px">' +
           '<div class="chip gold">شاشة المعلم</div>' +
-          '<h2 style="margin-top:10px;font-size:18px">' + (status === 'ended' ? 'الحصة انتهت' : 'الحصة لم تبدأ بعد') + '</h2>' +
+          '<h2 style="margin-top:10px;font-size:var(--fs-heading)">' + (status === 'ended' ? 'الحصة انتهت' : 'الحصة لم تبدأ بعد') + '</h2>' +
           '<p class="small muted" style="margin-top:6px">بالضغط على الزر تُنشأ غرفة خاصة بالحصة، ويظهر رابطها هنا لإرساله لكل الطلاب.</p>' +
           '<button class="btn block" id="start-class" style="margin-top:16px">' + (status === 'ended' ? 'ابدأ حصة جديدة' : 'ابدأ الحصة') + '</button>' +
           '<div class="tiny muted" style="margin-top:10px">يفتح المعلم الغرفة مسجّلًا بحسابه في جوجل — هذه طريقة سيرفر Jitsi العام الآن. الطلاب يدخلون بالرابط بلا حساب.</div>' +
@@ -613,7 +639,7 @@
     $('#room-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><a class="btn sm ghost" href="#/live">← الحصص</a><span style="flex:1"></span>' +
       '<span class="chip bad"><span class="dot-live" style="display:inline-block;margin-inline-end:5px"></span>جارية الآن</span></div>' +
-      '<h1 style="font-size:17px">' + esc(s.title) + '</h1>' +
+      '<h1 style="font-size:var(--fs-heading)">' + esc(s.title) + '</h1>' +
       '<div class="small muted">' + esc(s.teacher) + ' · ' + esc(s.skill) + ' · ' + s.minutes + ' دقيقة</div>' +
 
       '<div class="card" style="margin-top:12px">' +
@@ -679,7 +705,7 @@
     }
 
     $('#plan-body').innerHTML = '' +
-      '<h1 style="font-size:20px">خطتي اليومية</h1>' +
+      '<h1 style="font-size:var(--fs-title)">خطتي اليومية</h1>' +
       '<p class="small muted" style="margin-top:4px">خطة تُبنى على أضعف مهاراتك وموعد اختبارك، وتُعاد صياغتها إذا فاتك يوم.</p>' +
       '<div class="card" style="margin-top:12px">' +
         '<label class="field"><span>موعد اختبار القدرات</span><input id="exam-date" type="date" value="' + esc(exam) + '"></label>' +
@@ -766,13 +792,13 @@
 
     $('#report-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">تقرير مُشارك</span><span style="flex:1"></span><span class="tiny muted">' + esc(stamp) + '</span></div>' +
-      '<h1 style="font-size:20px">تقرير صف القدرات</h1>' +
+      '<h1 style="font-size:var(--fs-title)">تقرير صف القدرات</h1>' +
       '<p class="small muted" style="margin-top:4px">ملخص أداء الصف كما هو في لحظة إنشاء الرابط. لا يحتوي أسماء الطلاب ولا أرقامهم.</p>' +
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + (data.n || 0) + '</div></div>' +
         '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + (data.r || 0) + '<small> / 100</small></div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + (data.a || 0) + '</div></div>' +
-        '<div class="kpi"><div class="label">أضعف مهارة</div><div class="value" style="font-size:15px">' + esc(weakest || '—') + '</div></div>' +
+        '<div class="kpi"><div class="label">أضعف مهارة</div><div class="value" style="font-size:var(--fs-body)">' + esc(weakest || '—') + '</div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>متوسط الصف حسب المهارة</h2></div>' +
         rows.map((r) => '<div class="skill-row"><span class="name">' + r.s + '</span>' +
@@ -823,20 +849,20 @@
     $('#school-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">لوحة المركز</span><span style="flex:1"></span>' +
         '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
-      '<h1 style="font-size:20px">مركز القدرات — نظرة المركز</h1>' +
+      '<h1 style="font-size:var(--fs-title)">مركز القدرات — نظرة المركز</h1>' +
       '<p class="small muted" style="margin-top:4px">كل الفصول في شاشة واحدة: العدد، الجاهزية، وأضعف مهارة في كل فصل.</p>' +
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الفصول</div><div class="value">' + classes.length + '</div></div>' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + students + '</div></div>' +
         '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avg + '<small> / 100</small></div></div>' +
-        '<div class="kpi"><div class="label">الترخيص السنوي</div><div class="value" style="font-size:16px">' + licence.toLocaleString('en-US') + ' <small>ريال</small></div></div>' +
+        '<div class="kpi"><div class="label">الترخيص السنوي</div><div class="value" style="font-size:var(--fs-body)">' + licence.toLocaleString('en-US') + ' <small>ريال</small></div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>الفصول</h2><span class="spacer"></span><span class="chip">249 ريال / طالب / سنة</span></div>' +
         classes.map((c, i) => '<div class="student-row" style="align-items:flex-start">' +
           '<span class="rank' + (i < 1 ? ' top' : '') + '">' + (i + 1) + '</span>' +
           '<span class="who"><b>' + esc(c.name) + '</b>' +
           '<div class="tiny muted">' + c.students.length + ' طالبًا · ' + c.attempts + ' اختبارًا · أضعف مهارة: ' + (c.weakest || '—') + (c.weakestVal != null ? ' · ' + c.weakestVal + '٪' : '') + '</div>' +
-          '<div class="row" style="margin-top:6px;gap:6px"><span class="bar" style="flex:1;min-width:70px"><i style="width:' + c.avg + '%"></i></span><b style="font-size:12.5px">' + c.avg + '</b>' +
+          '<div class="row" style="margin-top:6px;gap:6px"><span class="bar" style="flex:1;min-width:70px"><i style="width:' + c.avg + '%"></i></span><b style="font-size:var(--fs-label)">' + c.avg + '</b>' +
           '<button class="skill-btn" data-class-report="' + i + '">تقرير الفصل</button></div></span>' +
         '</div>').join('') +
         '<div id="class-report-out" style="margin-top:10px"></div>' +
@@ -934,7 +960,7 @@
     $('#daily-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">سؤال اليوم</span><span style="flex:1"></span>' +
         '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
-      '<h1 style="font-size:20px">سؤال اليوم على تيليجرام</h1>' +
+      '<h1 style="font-size:var(--fs-title)">سؤال اليوم على تيليجرام</h1>' +
       '<p class="small muted" style="margin-top:4px">سؤال واحد كل صباح في قناة الصف، ويفتح على نفس السؤال هنا ليحلّه الطالب ويشاهد الشرح.</p>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>' + esc(q.skill) + '</h2><span class="spacer"></span><span class="chip">' + fmtDay(new Date()) + '</span></div>' +
         '<div class="q-text">' + esc(q.q) + '</div>' +
@@ -949,7 +975,7 @@
         '<div class="row" style="gap:10px"><div class="grow"><label class="small muted">وقت الإرسال اليومي</label>' +
           '<input id="tg-time" type="time" value="' + esc(cfg.time) + '" style="margin-top:4px"></div>' +
           '<div class="grow"><label class="small muted">الإرسال التلقائي</label><div style="margin-top:6px"><button class="btn sm ' + (cfg.auto ? 'soft' : 'ghost') + '" id="tg-auto">' + (cfg.auto ? 'مُشغَّل' : 'متوقف') + '</button></div></div></div>' +
-        '<div class="link-box" style="margin-top:12px"><div class="tiny muted" style="margin-bottom:6px">نص الرسالة التي تُرسل للقناة</div><div id="tg-preview" style="white-space:pre-wrap;font-size:12.5px;line-height:1.7">' + esc(telegramText(q)) + '</div></div>' +
+        '<div class="link-box" style="margin-top:12px"><div class="tiny muted" style="margin-bottom:6px">نص الرسالة التي تُرسل للقناة</div><div id="tg-preview" style="white-space:pre-wrap;font-size:var(--fs-label);line-height:1.7">' + esc(telegramText(q)) + '</div></div>' +
         '<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm soft" id="tg-copy">نسخ رسالة تيليجرام</button>' +
           (cfg.channel ? '<a class="btn sm ghost" href="' + esc(TELEGRAM_URL + String(cfg.channel).replace(/^@/, '')) + '" target="_blank" rel="noopener">افتح القناة</a>' : '') +
           '<button class="btn sm ghost" id="tg-share">نسخ رابط السؤال</button></div>' +
@@ -1015,7 +1041,7 @@
     $('#up-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">سؤال من صورة</span><span style="flex:1"></span>' +
         '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
-      '<h1 style="font-size:20px">حوّل صورة سؤال إلى تدريب</h1>' +
+      '<h1 style="font-size:var(--fs-title)">حوّل صورة سؤال إلى تدريب</h1>' +
       '<p class="small muted" style="margin-top:4px">صوّر سؤالًا من ملزمة أو ارفع PDF، أكّد النص، وأضفه إلى بنكك مع شرح عربي — ثم تدرّب عليه.</p>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>١. الملف</h2></div>' +
         '<input id="up-file" type="file" accept="image/*,application/pdf" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">' +
@@ -1027,7 +1053,7 @@
       '<div class="card"><div class="card-head"><h2>٢. نص السؤال والخيارات</h2></div>' +
         '<div id="up-error" class="notice" style="display:none;border-color:#f0bdb8;background:#fdeceb"></div>' +
         '<label class="small muted">نص السؤال</label>' +
-        '<textarea id="up-text" rows="3" placeholder="اكتب أو الصق نص السؤال" style="width:100%;margin:4px 0 10px;font-size:14px;line-height:1.8"></textarea>' +
+        '<textarea id="up-text" rows="3" placeholder="اكتب أو الصق نص السؤال" style="width:100%;margin:4px 0 10px;font-size:var(--fs-small);line-height:1.8"></textarea>' +
         '<div class="grid" style="gap:8px">' + [0, 1, 2, 3].map((i) =>
           '<div class="row" style="gap:8px;align-items:center"><input type="radio" name="up-correct" value="' + i + '"' + (i === 0 ? ' checked' : '') + ' style="flex:0 0 auto">' +
           '<span class="chip grey" style="flex:0 0 auto">' + LETTERS[i] + '</span>' +
@@ -1036,12 +1062,12 @@
         '<div class="row" style="gap:10px;margin-top:10px"><div class="grow"><label class="small muted">المهارة</label>' +
           '<select id="up-skill" style="width:100%;margin-top:4px">' + UP_SKILLS.map((k) => '<option value="' + esc(k) + '"' + (k === keepSkill ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></div></div>' +
         '<label class="small muted" style="display:block;margin-top:10px">الشرح</label>' +
-        '<textarea id="up-exp" rows="3" placeholder="لماذا هذه الإجابة صحيحة ولماذا الأخطاء خاطئة" style="width:100%;margin:4px 0 0;font-size:14px;line-height:1.8"></textarea>' +
+        '<textarea id="up-exp" rows="3" placeholder="لماذا هذه الإجابة صحيحة ولماذا الأخطاء خاطئة" style="width:100%;margin:4px 0 0;font-size:var(--fs-small);line-height:1.8"></textarea>' +
         '<div class="row" style="margin-top:10px"><button class="btn" id="up-add">أضف السؤال إلى بنكي</button></div>' +
       '</div>' +
       '<div class="card"><div class="card-head"><h2>أسئلتي المضافة</h2><span class="spacer"></span><span class="chip">' + items.length + '</span></div>' +
         (items.length ? items.map((it, i) =>
-          '<div class="weak-item"><div class="top"><span class="chip grey">' + esc(it.skill) + '</span><b style="font-size:13.5px">' + esc(it.text.length > 90 ? it.text.slice(0, 90) + '…' : it.text) + '</b></div>' +
+          '<div class="weak-item"><div class="top"><span class="chip grey">' + esc(it.skill) + '</span><b style="font-size:var(--fs-small)">' + esc(it.text.length > 90 ? it.text.slice(0, 90) + '…' : it.text) + '</b></div>' +
           '<div class="row" style="gap:6px"><button class="btn sm soft" data-up-try="' + i + '">اختبرني</button><button class="btn sm ghost" data-up-del="' + i + '">حذف</button></div>' +
           '<div id="up-try-' + i + '"></div></div>').join('')
           : '<div class="tiny muted">لا أسئلة بعد. أضف أول سؤال من صورة.</div>') +
@@ -1102,7 +1128,7 @@
     const it = us.items[idx];
     if (!it || !host) return;
     let picked = null;
-    host.innerHTML = '<div class="q-text" style="font-size:14.5px;margin-top:10px">' + esc(it.text) + '</div>' +
+    host.innerHTML = '<div class="q-text" style="font-size:var(--fs-small);margin-top:10px">' + esc(it.text) + '</div>' +
       '<div class="opts" id="up-opts-' + idx + '">' + it.opts.map((o, i) =>
         '<button class="opt" data-pick="' + i + '"><span class="k">' + LETTERS[i] + '</span><span>' + esc(o) + '</span></button>').join('') + '</div>' +
       '<div id="up-res-' + idx + '"></div>';
@@ -1163,10 +1189,10 @@
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">أكواد الدعوة</span><span style="flex:1"></span>' +
         '<a class="btn sm ghost" href="#/pricing">الاشتراك</a></div>' +
       (r.incoming && r.incoming !== code ? '<div class="notice" style="margin-bottom:10px">وصلت عبر دعوة من <b>' + esc(r.incoming) + '</b> — خصم 25٪ على أول شهر لك.</div>' : '') +
-      '<h1 style="font-size:20px">ادعُ صديقًا، واكسب شهرًا</h1>' +
+      '<h1 style="font-size:var(--fs-title)">ادعُ صديقًا، واكسب شهرًا</h1>' +
       '<p class="small muted" style="margin-top:4px">كل صديق يشترك باسم كودك يمنحك شهرًا مجانًا، ويمنحه خصم 25٪ على أول شهر.</p>' +
       '<div class="card" style="margin-top:12px;text-align:center"><div class="tiny muted">كودك' + (st().student ? ' — ' + esc(st().student) : '') + '</div>' +
-        '<div style="font-size:26px;font-weight:800;letter-spacing:2px;margin:6px 0">' + esc(code) + '</div>' +
+        '<div style="font-size:var(--fs-title);font-weight:800;letter-spacing:2px;margin:6px 0">' + esc(code) + '</div>' +
         '<div class="link-box"><input id="ref-url" type="text" readonly value="' + esc(refLink(code)) + '"></div>' +
         '<div class="row" style="margin-top:10px;gap:8px;justify-content:center"><button class="btn sm soft" id="ref-copy">نسخ رابط الدعوة</button>' +
           '<button class="btn sm ghost" id="ref-share">نسخ رسالة الدعوة</button></div>' +
@@ -1175,7 +1201,7 @@
         '<div class="skill-row"><span class="name">' + REF_REWARD.you + '</span></div>' +
         '<div class="skill-row"><span class="name">' + REF_REWARD.friend + '</span></div>' +
         '<div class="skill-row"><span class="name">' + REF_REWARD.cap + '</span></div>' +
-        '<div class="row" style="margin-top:10px"><span class="bar" style="flex:1"><i style="width:' + progress + '%"></i></span><b style="font-size:12.5px">' + joined + ' / 3</b></div>' +
+        '<div class="row" style="margin-top:10px"><span class="bar" style="flex:1"><i style="width:' + progress + '%"></i></span><b style="font-size:var(--fs-label)">' + joined + ' / 3</b></div>' +
         '<div class="tiny muted" style="margin-top:6px">' + (joined >= 3 ? 'وصلت إلى المكافأة الكاملة.' : 'باقٍ ' + (3 - joined) + ' أصدقاء على الفصل المجاني.') + '</div>' +
       '</div>' +
       '<div class="card"><div class="card-head"><h2>من دخل بكودك</h2><span class="spacer"></span><span class="chip">' + invites.length + '</span></div>' +
@@ -1215,7 +1241,7 @@
     ];
 
     $('#pricing-body').innerHTML = '' +
-      '<h1 style="font-size:20px">الاشتراك</h1>' +
+      '<h1 style="font-size:var(--fs-title)">الاشتراك</h1>' +
       '<p class="small muted" style="margin-top:4px">خطط لطلاب القدرات: تجربة مجانية بلا بطاقة، ثم شهري أو فصلي. الأسعار معروضة بالريال.</p>' +
       '<div class="plan-row" style="margin-top:14px">' +
         plans.map((p) => '<div class="plan' + (p.best ? ' best' : '') + '" style="margin-bottom:12px">' +
@@ -1227,15 +1253,15 @@
       '</div>' +
       '<div class="card">' +
         '<div class="card-head"><h2>ترخيص مدرسة أو مركز</h2></div>' +
-        '<div class="row"><div class="grow"><div class="price" style="font-size:26px">249 <small style="font-size:12.5px;color:#64756d">ريال / طالب / سنة</small></div>' +
+        '<div class="row"><div class="grow"><div class="price" style="font-size:var(--fs-title)">249 <small style="font-size:var(--fs-label);color:#64756d">ريال / طالب / سنة</small></div>' +
         '<div class="small muted">يشمل لوحة المعلم، تقرير الصف برابط واحد، ولوحة المركز لكل الفصول. الحد الأدنى 30 طالبًا.</div></div></div>' +
       '</div>' +
       '<div class="card">' +
         '<div class="card-head"><h2>طرق الدفع</h2></div>' +
         '<div class="pay-methods">' +
-          '<span class="pay"><span class="logo">▮</span>مدى</span>' +
-          '<span class="pay"><span class="logo"></span>Apple Pay</span>' +
-          '<span class="pay"><span class="logo">◉</span>STC Pay</span>' +
+          '<span class="pay"><span class="logo">' + icon('mada') + '</span>مدى</span>' +
+          '<span class="pay"><span class="logo">' + icon('apple') + '</span>Apple Pay</span>' +
+          '<span class="pay"><span class="logo">' + icon('stc') + '</span>STC Pay</span>' +
         '</div>' +
         '<div class="notice" style="margin-top:12px">الدفع غير مُفعّل في هذه النسخة التجريبية، ولن يُخصم أي مبلغ. عند التشغيل تُربط بوابة سعودية (ميسر أو سلة) بحساب المركز، فتُحصَّل الاشتراكات بمدى وApple Pay وSTC Pay.</div>' +
       '</div>' +
@@ -1260,7 +1286,7 @@
     const chips = Object.keys(bySkill).map((s) => '<span class="chip">' + s + ' · ' + bySkill[s] + '</span>').join(' ');
 
     $('#mistakes-body').innerHTML = '' +
-      '<h1 style="font-size:20px">بنك الأخطاء</h1>' +
+      '<h1 style="font-size:var(--fs-title)">بنك الأخطاء</h1>' +
       '<p class="small muted" style="margin-top:4px">كل سؤال أخطأت فيه يعود إليك هنا حتى تتقنه، ثم يُحذف تلقائيًا.</p>' +
       (list.length
         ? '<div class="card" style="margin-top:12px"><div class="row"><div class="grow"><b>' + list.length + ' سؤالًا في البنك</b><div class="row" style="margin-top:6px;gap:5px">' + chips + '</div></div>' +
@@ -1269,7 +1295,7 @@
       (list.length ? '<h2 class="section-title">الأسئلة</h2>' + list.map((x) =>
         '<div class="card" style="margin-bottom:10px"><div class="row"><span class="chip">' + x.q.skill + '</span>' +
         '<span class="chip bad">تكرر ' + x.n + ' مرة</span></div>' +
-        '<div class="q-text" style="font-size:14.5px;margin-top:8px">' + esc(x.q.q.length > 150 ? x.q.q.slice(0, 150) + '…' : x.q.q) + '</div>' +
+        '<div class="q-text" style="font-size:var(--fs-small);margin-top:8px">' + esc(x.q.q.length > 150 ? x.q.q.slice(0, 150) + '…' : x.q.q) + '</div>' +
         '<div class="small muted" style="margin-top:6px">الإجابة الصحيحة: ' + esc(x.q.opts[x.q.a]) + '</div></div>').join('') : '');
 
     const btn = $('#drill-mistakes');
@@ -1306,6 +1332,7 @@
   if (A.registerModule) A.registerModule({ id: 'daily-question', render: renderDaily });
   A.dailyQuestion = dailyQuestion;
   A.telegramText = telegramText;
+  A.icon = icon;
   A.reportLink = reportLink;
   A.buildClassReport = buildClassReport;
   A.jitsiUrl = jitsiUrl;
