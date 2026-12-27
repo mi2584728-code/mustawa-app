@@ -427,13 +427,13 @@
         '<a class="qa qa-wide" href="#/mistakes"><span class="ico">' + ic('bookmark') + '</span><b>بنك أخطائي</b><span>' + (mistakeList().length ? mistakeList().length + ' سؤالًا يعود إليك حتى تتقنه.' : 'الأسئلة التي تخطئ فيها تُجمع هنا تلقائيًا.') + '</span></a>' +
       '</div>' +
 
-      '<div class="grid two" style="margin-top:12px">' +
+      (attempts.length ? '<div class="grid two" style="margin-top:12px">' +
         '<div class="card" style="margin:0"><div class="tiny muted">سلسلة الأيام</div>' +
           '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:var(--fs-title)">' + ((state.streak && state.streak.count) || 0) + '</b><span class="small muted">يوم متتابع</span></div>' +
           '<div class="tiny muted" style="margin-top:2px">اختبار أو تدريب اليوم يحفظ السلسلة.</div></div>' +
         '<div class="card" style="margin:0"><div class="tiny muted">نقاطك</div>' +
           '<div class="row" style="align-items:baseline;gap:6px"><b style="font-size:var(--fs-title)">' + (state.points || 0) + '</b><span class="small muted">نقطة</span></div>' +
-          '<div class="tiny muted" style="margin-top:2px">إجابة صحيحة = نقطتان، واختبار مكتمل = 5 نقاط.</div></div>' +
+          '<div class="tiny muted" style="margin-top:2px">إجابة صحيحة = نقطتان، واختبار مكتمل = 5 نقاط.</div></div>' : '') +
       '</div>' +
 
       '<div class="card"><div class="card-head"><h2>لوحة الصدارة هذا الأسبوع</h2><span class="spacer"></span><span class="chip grey">الصف</span></div>' +
