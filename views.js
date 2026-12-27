@@ -66,6 +66,7 @@
   const Q_FORMS = { one: 'سؤال واحد', two: 'سؤالان', few: 'أسئلة', many: 'سؤالًا' };
   const S_FORMS = { one: 'طالب واحد', two: 'طالبان', few: 'طلاب', many: 'طالبًا' };
   const barClass = (v) => (v < 60 ? ' bad' : (v < 75 ? ' warn' : ''));
+  const isTeacher = () => !!((st().session || {}).role === 'teacher');
 
   /* ================= شاشة النتيجة ================= */
   function renderResult(attemptId) {
@@ -336,7 +337,8 @@
       '<header class="page-shell">' +
         '<span class="eyebrow">لوحة المعلم</span>' +
         '<h1>صفّك اليوم</h1>' +
-        '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + arN(list.length, S_FORMS) + ' · بيانات تجريبية للعرض</p>' +
+        '<p class="page-sub">أ. عبدالرحمن الزهراني · القدرات · ' + arN(list.length, S_FORMS) + '</p>' +
+        '<div class="demo-line">نسخة تجريبية — الأرقام والأسماء المعروضة للعرض فقط.</div>' +
         '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">' +
           '<a class="btn sm" href="#/exam-wizard">اختبار جديد</a>' +
           '<a class="btn sm soft" href="#/exams">اختباراتي</a>' +
@@ -348,7 +350,7 @@
 
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + list.length + '</div></div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small dir="ltr">/100</small></div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small class="kpi-den" dir="ltr">/100</small></div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div></div>' +
         '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest || '—') + '</div></div>' +
       '</div>' +
@@ -829,7 +831,7 @@
       '<p class="small muted" style="margin-top:4px">ملخص أداء الصف كما هو في لحظة إنشاء الرابط. لا يحتوي أسماء الطلاب ولا أرقامهم.</p>' +
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + (data.n || 0) + '</div></div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + (data.r || 0) + '<small dir="ltr">/100</small></div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + (data.r || 0) + '<small class="kpi-den" dir="ltr">/100</small></div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + (data.a || 0) + '</div></div>' +
         '<div class="kpi"><div class="label">أضعف مهارة</div><div class="value" style="font-size:var(--fs-body)">' + esc(weakest || '—') + '</div></div>' +
       '</div>' +
@@ -881,13 +883,13 @@
 
     $('#school-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">لوحة المركز</span><span style="flex:1"></span>' +
-        '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
+        (isTeacher() ? '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a>' : '') + '</div>' +
       '<h1 style="font-size:var(--fs-title)">مركز القدرات — نظرة المركز</h1>' +
       '<p class="small muted" style="margin-top:4px">كل الفصول في شاشة واحدة: العدد، الجاهزية، وأضعف مهارة في كل فصل.</p>' +
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الفصول</div><div class="value">' + classes.length + '</div></div>' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + students + '</div></div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avg + '<small dir="ltr">/100</small></div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avg + '<small class="kpi-den" dir="ltr">/100</small></div></div>' +
         '<div class="kpi"><div class="label">الترخيص السنوي</div><div class="value" style="font-size:var(--fs-body)">' + licence.toLocaleString('en-US') + ' <small>ريال</small></div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>الفصول</h2><span class="spacer"></span><span class="chip">249 ريال / طالب / سنة</span></div>' +
@@ -1001,7 +1003,7 @@
 
     $('#daily-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">سؤال اليوم</span><span style="flex:1"></span>' +
-        '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
+        (isTeacher() ? '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a>' : '') + '</div>' +
       '<h1 style="font-size:var(--fs-title)">سؤال اليوم على تيليجرام</h1>' +
       '<p class="small muted" style="margin-top:4px">سؤال واحد كل صباح في قناة الصف، ويفتح على نفس السؤال هنا ليحلّه الطالب ويشاهد الشرح.</p>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>' + esc(q.skill) + '</h2><span class="spacer"></span><span class="chip">' + fmtDay(new Date()) + '</span></div>' +
@@ -1091,7 +1093,7 @@
 
     $('#up-body').innerHTML = '' +
       '<div class="row" style="margin-bottom:10px"><span class="chip gold">سؤال من صورة</span><span style="flex:1"></span>' +
-        '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div>' +
+        (isTeacher() ? '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a>' : '') + '</div>' +
       '<h1 style="font-size:var(--fs-title)">حوّل صورة سؤال إلى تدريب</h1>' +
       '<p class="small muted" style="margin-top:4px">صوّر سؤالًا من ملزمة أو ارفع PDF، أكّد النص، وأضفه إلى بنكك مع شرح عربي — ثم تدرّب عليه.</p>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>١. الملف</h2></div>' +
