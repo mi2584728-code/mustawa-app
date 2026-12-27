@@ -1401,3 +1401,8 @@ body.testing main { padding-bottom: 24px !important; }
 .progress-line { height: 6px; border-radius: 999px; background: #ece6d9; overflow: hidden; }
 .progress-line i { display: block; height: 100%; background: var(--brand); border-radius: 999px; transition: width 300ms var(--ease); }
 .q-meta { display: flex; gap: 8px; margin-bottom: 10px; }
+
+/* الرقم ومقامه في سطر واحد، والقيمة نفسها تبقى كبيرة */
+.kpi .value { display: flex; align-items: baseline; gap: 2px; line-height: 1.05; }
+.kpi .value .kpi-den { font-size: calc(var(--fs-small) * 1); font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.demo-line { margin-top: 8px; font-size: var(--fs-label); color: var(--muted); background: var(--canvas-2, #F4EFE4); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; display: inline-block; }
