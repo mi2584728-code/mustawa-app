@@ -1306,3 +1306,13 @@ body.testing { padding-bottom: env(safe-area-inset-bottom, 0px); }
 /* ---------- مساحة أسفل كل شاشة تساوي شريط التنقل ---------- */
 main { padding-bottom: calc(var(--nav-h) + 32px + env(safe-area-inset-bottom, 0px)) !important; }
 body.testing main { padding-bottom: 24px !important; }
+
+/* ---------- الأسعار: بطاقة وسطى بارزة، وتدرّج سعري واضح ---------- */
+.plan-feats { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.plan-feats li { position: relative; padding-inline-start: 20px; font-size: var(--fs-small); color: var(--ink-2); }
+.plan-feats li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand); }
+.plan-card .btn { margin-top: auto; }
+.plan-card { grid-template-rows: auto auto auto 1fr auto; }
+.plan-card .plan-price { font-size: 36px; }
+.plan-card .plan-price small { display: block; font-size: var(--fs-label); color: var(--muted); margin-top: 2px; }
+@media (min-width: 1024px) { .plan-grid { align-items: stretch; } }
