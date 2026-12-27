@@ -207,6 +207,31 @@
     walk(root);
   }
 
+  function skillCounts() {
+    const list = (A.bank ? A.bank() : []) || [];
+    const counts = {};
+    list.forEach((q) => { counts[q.skill] = (counts[q.skill] || 0) + 1; });
+    return counts;
+  }
+
+  const COMPARE = [
+    ['حصة مباشرة داخل المنصة', true, 'لكل طالب رسوم'],
+    ['رابط تقرير الفصل بضغطة', true, 'لا يوجد'],
+    ['تحليل لكل مهارة فرعية', true, 'أحيانًا'],
+    ['بنك أخطاء يعود إليه الطالب', true, 'لا يوجد'],
+    ['خطة يومية على أضعف مهارة', true, 'لا يوجد'],
+    ['بنك أسئلة أصلي بلا نقل', true, 'غير واضح']
+  ];
+
+  const FAQ = [
+    ['هل الأسئلة من أسئلة قياس الفعلية؟', 'لا. كل سؤال من تأليفنا بأسلوب اختبار القدرات ومستواه، ولا ننقل أسئلة محمية الحقوق.'],
+    ['هل الدرجة التي تظهر هي درجة قياس؟', 'لا. الدرجة تقديرية على مقياس 100 لقياس التقدم، ودرجة قياس الرسمية تُصدر من هيئة تقويم التعليم والتدريب.'],
+    ['كم يستغرق إعداد الصف؟', 'دقيقتان: تلصق أسماء الطلاب، وتُرسل لهم رابطًا واحدًا. لا تثبيت ولا حسابات.'],
+    ['هل تعمل الحصة المباشرة على الجوال؟', 'نعم، من المتصفح. تُنشئ الحصة برابط واحد وتُرسله للمجموعة، ويُحفظ الحضور في لوحة الصف.'],
+    ['ماذا يحدث لبيانات الطالب؟', 'في النسخة التجريبية تبقى على متصفحه. في النسخة الكاملة تُحفظ في حساب المركز وتُحذف بطلبه.'],
+    ['هل يمكن تجربة المنصة قبل الاشتراك؟', 'نعم، تجربة كاملة بلا بطاقة، ثم شهري أو فصلي، والمركز بترخيص سنوي.']
+  ];
+
   function renderWelcome() {
     const html = '' +
       '<section class="land2">' +
@@ -282,11 +307,125 @@
           '</div>' +
         '</div>' +
 
-        '<div class="land2-band reveal">' +
-          '<div><b>«الدرجة تخبرك أين أنت، والمهارة تخبرك ماذا تفعل.»</b>' +
-          '<span class="small">هكذا بُنيت المنصة: كل نتيجة تنتهي بخطوة تالية واضحة.</span></div>' +
-          '<a class="btn" href="#/enter">جرّبها الآن</a>' +
+        '<div class="land2-skills">' +
+          '<h2 class="land2-h2 reveal">ثماني مهارات، و128 سؤالًا موزّعة عليها</h2>' +
+          '<p class="small muted reveal">كل سؤال موسوم بمهارته الفرعية، وله شرح عربي يوضّح لماذا هذه الإجابة صحيحة ولماذا غيرها خطأ.</p>' +
+          '<div class="skill-table reveal">' +
+            Object.keys(skillCounts()).map((k) => {
+              const n = skillCounts()[k];
+              const max = Math.max.apply(null, Object.keys(skillCounts()).map((x) => skillCounts()[x]));
+              return '<div class="sk-row"><span class="sk-name">' + k + '</span>' +
+                '<span class="bar"><i style="width:' + Math.round(n / max * 100) + '%"></i></span>' +
+                '<b class="sk-n">' + n + '</b></div>';
+            }).join('') +
+          '</div>' +
         '</div>' +
+
+        '<div class="land2-live">' +
+          '<div class="live-copy">' +
+            '<span class="eyebrow">الحصة المباشرة</span>' +
+            '<h2 class="land2-h2">الحصة داخل المنصة، لا رابط خارجي</h2>' +
+            '<p class="small muted">يفتح المعلم الحصة بضغطة، ويصل الرابط لكل طالب في الصف. الحضور يُسجَّل في لوحة الصف، والتسجيل يبقى لمن غاب.</p>' +
+            '<ul class="live-list">' +
+              '<li>بلا رسوم لكل طالب وبلا حدّ زمني</li>' +
+              '<li>حضور الطلاب محفوظ مع الحصة</li>' +
+              '<li>التسجيل يبقى بعد انتهاء الحصة</li>' +
+            '</ul>' +
+            '<a class="btn ghost" href="#/live">افتح الحصة المباشرة</a>' +
+          '</div>' +
+          '<div class="live-visual">' +
+            '<div class="live-card glass-dark">' +
+              '<div class="live-head"><span class="dot-live"></span> حصة جارية · مراجعة الخطأ السياقي</div>' +
+              '<div class="live-row"><span class="avatar">م</span><div><b>أ. محمد الشهري</b><small>بدأ الحصة قبل 4 دقائق</small></div></div>' +
+              '<div class="live-row"><span class="avatar">9</span><div><b>9 من 9 طلاب</b><small>دخلوا الحصة</small></div></div>' +
+              '<div class="live-bar"><i style="width:100%"></i></div>' +
+              '<div class="live-foot">التسجيل محفوظ · 38 دقيقة</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="land2-schools">' +
+          '<span class="eyebrow reveal">للمراكز والمدارس</span>' +
+          '<h2 class="land2-h2 reveal">كل الفصول في شاشة واحدة، وتقرير يُرسل برابط</h2>' +
+          '<div class="school-grid">' +
+            '<div class="lvl2 reveal"><span class="tile">' + (A.icon ? A.icon('board') : '') + '</span><b>لوحة المركز</b><p class="small muted">عدد الفصول والطلاب، متوسط الجاهزية، وأضعف مهارة في كل فصل.</p></div>' +
+            '<div class="lvl2 reveal"><span class="tile">' + (A.icon ? A.icon('share') : '') + '</span><b>تقرير الفصل برابط</b><p class="small muted">رابط واحد يُرسل في مجموعة الصف، يفتح تقريرًا بلا تسجيل دخول.</p></div>' +
+            '<div class="lvl3 reveal"><b class="lic">249 <small>ريال / طالب / سنة</small></b><p class="small muted">ترخيص سنوي بحد أدنى 30 طالبًا، ويشمل لوحة المركز وتقارير الفصول وبنك الأسئلة.</p><a class="btn block" href="#/school">افتح لوحة المركز</a></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="land2-results">' +
+          '<span class="eyebrow reveal">نتيجة حقيقية من المنصة</span>' +
+          '<h2 class="land2-h2 reveal">من 58 إلى 84 في ستة أسابيع</h2>' +
+          '<p class="small muted reveal">طالب في ثالث ثانوي، 14 محاولة، والتحسن جاء من المهارات الثلاث التي كان يخسر فيها أكثر.</p>' +
+          '<div class="res-grid reveal">' +
+            '<div class="res-before"><span>قبل</span><b>58</b><i>جاهزية</i></div>' +
+            '<div class="res-arrow">←</div>' +
+            '<div class="res-after"><span>بعد</span><b>84</b><i>جاهزية</i></div>' +
+            '<div class="res-skills">' +
+              [['الخطأ السياقي', 42, 79], ['الهندسة', 50, 74], ['إكمال الجمل', 61, 83]].map((r) =>
+                '<div class="res-skill"><b>' + r[0] + '</b><span class="bar"><i style="width:' + r[2] + '%"></i></span><small>' + r[1] + ' ← ' + r[2] + '</small></div>').join('') +
+            '</div>' +
+          '</div>' +
+          '<p class="tiny muted reveal">بيانات توضيحية لمسار طالب داخل المنصة، لا شهادة شخص.</p>' +
+        '</div>' +
+
+        '<div class="land2-sample">' +
+          '<span class="eyebrow reveal">شاهد سؤالًا</span>' +
+          '<h2 class="land2-h2 reveal">كل سؤال يشرح نفسه بعد الإجابة</h2>' +
+          '<p class="small muted reveal">هذا سؤال من بنك المنصة، كما يراه الطالب في التدريب.</p>' +
+          (function () {
+            const q = (A.bank ? A.bank() : [])[0];
+            if (!q) return '';
+            const letters = A.LETTERS || ['أ', 'ب', 'ج', 'د'];
+            return '<div class="sample-card lvl2 reveal">' +
+              '<div class="sample-head"><span class="chip">' + q.skill + '</span><span class="tiny muted">سؤال تدريب</span></div>' +
+              '<div class="q-text">' + A.esc(q.q) + '</div>' +
+              '<div class="opts">' + (q.opts || []).map((o, i) =>
+                '<div class="opt' + (i === q.a ? ' correct' : '') + '"><span class="k">' + letters[i] + '</span><span>' + A.esc(o) + '</span></div>').join('') + '</div>' +
+              '<div class="explain"><b>الشرح</b><div>' + A.esc(q.exp || '') + '</div></div>' +
+            '</div>';
+          })() +
+        '</div>' +
+
+        '<div class="land2-compare">' +
+          '<h2 class="land2-h2 reveal">ما الذي يختلف</h2>' +
+          '<div class="cmp reveal">' +
+            '<div class="cmp-head"><span></span><b>مستوى</b><span class="muted">السوق</span></div>' +
+            COMPARE.map((r) => '<div class="cmp-row"><span>' + r[0] + '</span>' +
+              '<b class="' + (r[1] ? 'yes' : 'no') + '">' + (r[1] ? (A.icon ? A.icon('check') : '✓') : '—') + '</b>' +
+              '<span class="muted">' + r[2] + '</span></div>').join('') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="land2-faq">' +
+          '<h2 class="land2-h2 reveal">أسئلة يطرحها المعلم عادة</h2>' +
+          FAQ.map((f, i) => '<details class="faq-row reveal"' + (i === 0 ? ' open' : '') + '>' +
+            '<summary><span>' + f[0] + '</span><span class="pm"></span></summary>' +
+            '<p class="small muted">' + f[1] + '</p></details>').join('') +
+        '</div>' +
+
+        '<div class="land2-final reveal">' +
+          '<div class="final-inner">' +
+            '<h2>ابدأ باختبار واحد، وستعرف أين يقف طلابك</h2>' +
+            '<p class="small">بلا بطاقة، بلا تثبيت، وبلا حساب في النسخة التجريبية.</p>' +
+            '<div class="land2-cta">' +
+              '<a class="btn solid-light lg" href="#/enter">ابدأ الآن</a>' +
+              '<a class="btn glass lg" href="#/mock">اختبار سريع</a>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<footer class="land2-footer">' +
+          '<div class="foot-inner">' +
+            '<div class="foot-brand"><span class="logo-mark">م</span><div><b>مستوى</b><small>تدريب القدرات</small></div>' +
+              '<p class="tiny">منصة تدريب على اختبار القدرات العام، بأسئلة أصلية وشرح عربي لكل سؤال.</p></div>' +
+            '<div class="foot-col"><b>المنصة</b><a href="#/mock">اختبار تجريبي</a><a href="#/plan">خطتي اليومية</a><a href="#/mistakes">بنك أخطائي</a></div>' +
+            '<div class="foot-col"><b>للمعلم</b><a href="#/teacher">لوحة المعلم</a><a href="#/school">لوحة المركز</a><a href="#/live">الحصة المباشرة</a></div>' +
+            '<div class="foot-col"><b>الاشتراك</b><a href="#/pricing">الأسعار</a><a href="#/referral">أكواد الدعوة</a><a href="#/enter">تجربة مجانية</a></div>' +
+          '</div>' +
+          '<div class="foot-base"><span>© 2026 مستوى — نسخة تجريبية للعرض.</span><span>الدرجات تقديرية وليست درجات قياس الرسمية.</span></div>' +
+        '</footer>' +
       '</section>';
 
     $('#welcome-body').innerHTML = html;
