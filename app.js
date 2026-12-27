@@ -187,8 +187,8 @@
     'student@mustawa.sa': { password: 'mustawa123', role: 'student', name: 'عبدالله الحربي' }
   };
   const PUBLIC_VIEWS = ['welcome', 'enter', 'report'];
-  const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill'];
-  const STUDENT_BLOCKED = ['teacher', 'school', 'exam-wizard', 'exams'];
+  const TEACHER_BLOCKED = ['home', 'mock', 'test', 'plan', 'mistakes', 'result', 'drill', 'exam', 'daily-question', 'referral'];
+  const STUDENT_BLOCKED = ['teacher', 'school', 'exam-wizard', 'exams', 'upload-question'];
 
   function signIn(email, password) {
     const key = String(email || '').trim().toLowerCase();
