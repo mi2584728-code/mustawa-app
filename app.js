@@ -262,6 +262,7 @@
     document.body.classList.toggle('landing-mode', view === 'welcome' || view === 'enter');
     document.body.classList.toggle('testing', view === 'test');
     const act = document.getElementById('topbar-action');
+    if (act) act.style.display = view === 'enter' ? 'none' : '';
     if (act) {
       if (state.session) {
         act.textContent = 'خروج';
