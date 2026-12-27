@@ -102,11 +102,12 @@
       '<div class="score-dial-val"><b>' + a.score + '</b><span dir="ltr">/100</span></div>' +
     '</div>';
 
-    const revItems = (a.items || []).map((it, i) => {
+    const revCards = [];
+    (a.items || []).forEach((it, i) => {
       const q = bank().find((x) => x.id === it.qid);
-      if (!q) return '';
+      if (!q) return;
       const ok = it.choice != null && it.choice === q.a;
-      return '<div class="card" style="margin-bottom:10px;padding:14px">' +
+      revCards.push({ ok: ok, html: '<div class="card" style="margin-bottom:10px;padding:14px">' +
         '<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip grey">سؤال ' + (i + 1) + '</span>' +
         '<span class="chip">' + esc(it.skill) + '</span>' +
         (ok ? '<span class="chip ok">صحيحة</span>' : '<span class="chip bad">' + (it.choice == null ? 'متروكة' : 'خاطئة') + '</span>') + '</div>' +
@@ -114,11 +115,19 @@
         '<div class="small" style="margin-top:8px;color:' + (ok ? 'var(--ok)' : 'var(--bad)') + '"><b>اخترت:</b> ' + (it.choice == null ? 'لم تُجب عن هذا السؤال' : esc(q.opts[it.choice])) + '</div>' +
         (ok ? '' : '<div class="small" style="margin-top:4px;color:var(--ok)"><b>الصحيحة:</b> ' + esc(q.opts[q.a]) + '</div>') +
         (q.exp ? '<div class="tiny muted" style="margin-top:6px;line-height:1.9">' + esc(q.exp) + '</div>' : '') +
-      '</div>';
-    }).join('');
+      '</div>' });
+    });
+    const revWrong = revCards.filter((x) => !x.ok);
     const revHead = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
       '<span class="chip ok">' + a.correct + ' صحيحة</span>' +
       '<span class="chip bad">' + (a.total - a.correct) + ' خاطئة أو متروكة</span></div>';
+    const revBlock = revWrong.length
+      ? '<div class="row" style="gap:8px;margin-bottom:10px" id="rev-tabs">' +
+          '<button class="btn sm" data-rev="wrong" aria-pressed="true">أخطائي (' + revWrong.length + ')</button>' +
+          '<button class="btn sm ghost" data-rev="all" aria-pressed="false">كل الأسئلة (' + revCards.length + ')</button></div>' +
+        '<div id="rev-wrong">' + revWrong.map((x) => x.html).join('') + '</div>' +
+        '<div id="rev-all" style="display:none">' + revCards.map((x) => x.html).join('') + '</div>'
+      : '<div class="small muted" style="margin-bottom:10px">كل أسئلة هذه المحاولة صحيحة.</div>' + revCards.map((x) => x.html).join('');
 
     const html = '' +
       '<div class="score-hero-card">' +
@@ -160,7 +169,7 @@
           '<span class="pct">' + r.v + '٪</span></div>').join('') +
       '</div>' +
 
-      '<h2 class="section-title">راجع أسئلتك سؤالًا بسؤال</h2>' + revHead + revItems +
+      '<h2 class="section-title">راجع أسئلتك سؤالًا بسؤال</h2>' + revHead + revBlock +
 
       '<div class="lvl1"><div class="row"><span class="grow small muted">حُفظت هذه المحاولة باسم «' + esc(a.student) + '» وظهرت في لوحة المعلم.</span>' +
       '<a class="btn sm ghost" href="#/teacher">لوحة المعلم</a></div></div>';
@@ -169,6 +178,22 @@
     $('#result-body').querySelectorAll('[data-drill]').forEach((b) => {
       b.onclick = () => startDrill(b.getAttribute('data-drill'));
     });
+    const revTabs = $('#result-body #rev-tabs');
+    if (revTabs) {
+      revTabs.querySelectorAll('[data-rev]').forEach((b) => {
+        b.onclick = () => {
+          const which = b.getAttribute('data-rev');
+          revTabs.querySelectorAll('[data-rev]').forEach((x) => {
+            const on = x === b;
+            x.classList.toggle('ghost', !on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          const w = $('#result-body #rev-wrong'), al = $('#result-body #rev-all');
+          if (w) w.style.display = which === 'wrong' ? '' : 'none';
+          if (al) al.style.display = which === 'all' ? '' : 'none';
+        };
+      });
+    }
     const rp = $('#result-body .ring-progress');
     if (rp) setTimeout(() => { rp.style.strokeDashoffset = rp.getAttribute('data-target'); }, 120);
   }
