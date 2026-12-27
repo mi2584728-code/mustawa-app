@@ -336,7 +336,7 @@
 
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + list.length + '</div></div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small> / 100</small></div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avgReady + '<small dir="ltr">/100</small></div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + totalAttempts + '</div></div>' +
         '<div class="kpi"><div class="label">أضعف مهارة في الصف</div><div class="value" style="font-size:var(--fs-body)">' + (weakest || '—') + '</div></div>' +
       '</div>' +
@@ -817,7 +817,7 @@
       '<p class="small muted" style="margin-top:4px">ملخص أداء الصف كما هو في لحظة إنشاء الرابط. لا يحتوي أسماء الطلاب ولا أرقامهم.</p>' +
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + (data.n || 0) + '</div></div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + (data.r || 0) + '<small> / 100</small></div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + (data.r || 0) + '<small dir="ltr">/100</small></div></div>' +
         '<div class="kpi"><div class="label">اختبارات مسجّلة</div><div class="value">' + (data.a || 0) + '</div></div>' +
         '<div class="kpi"><div class="label">أضعف مهارة</div><div class="value" style="font-size:var(--fs-body)">' + esc(weakest || '—') + '</div></div>' +
       '</div>' +
@@ -875,7 +875,7 @@
       '<div class="grid kpis" style="margin-top:12px">' +
         '<div class="kpi"><div class="label">الفصول</div><div class="value">' + classes.length + '</div></div>' +
         '<div class="kpi"><div class="label">الطلاب</div><div class="value">' + students + '</div></div>' +
-        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avg + '<small> / 100</small></div></div>' +
+        '<div class="kpi"><div class="label">متوسط الجاهزية</div><div class="value">' + avg + '<small dir="ltr">/100</small></div></div>' +
         '<div class="kpi"><div class="label">الترخيص السنوي</div><div class="value" style="font-size:var(--fs-body)">' + licence.toLocaleString('en-US') + ' <small>ريال</small></div></div>' +
       '</div>' +
       '<div class="card" style="margin-top:12px"><div class="card-head"><h2>الفصول</h2><span class="spacer"></span><span class="chip">249 ريال / طالب / سنة</span></div>' +
