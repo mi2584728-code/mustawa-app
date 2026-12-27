@@ -1338,7 +1338,7 @@
       if (b.stem && b.opts.length >= 2) {
         const opts = b.opts.slice(0, 4);
         while (opts.length < 4) opts.push('—');
-        parsed.push({ id: 'x-' + i, q: b.stem, opts: opts, a: 0, skill: SKILL_ORDER[0], exp: '' });
+        parsed.push({ id: 'x-' + i, q: b.stem, opts: opts, a: null, skill: SKILL_ORDER[0], exp: '' });
       } else if (b.stem) {
         unparsed.push({ stem: b.stem, opts: b.opts });
       }
@@ -1354,6 +1354,7 @@
     const roster = cohort().filter((c) => (c.klass || 'ثالث ثانوي — أ') === klass);
     const picked = roster.filter((c) => w.picked[c.name]).length;
 
+    const missing = (w.parsed || []).filter((q) => q.a == null || q.a === '' || Number.isNaN(Number(q.a))).length;
     const steps = ['الملف', 'المراجعة', 'العدد', 'العرض', 'الطلاب', 'النشر'];
     const stepBar = '<div class="wiz-stepbar"><span class="wiz-progress">خطوة ' + w.step + ' من ' + steps.length + '</span>' +
       '<div class="wiz-steps" id="wiz-steps">' + steps.map((t, i) =>
@@ -1382,7 +1383,8 @@
       body = '<div class="lvl2">' +
         '<h2 class="wiz-h">٢. راجع الأسئلة</h2>' +
         '<p class="small muted">ما قرأناه من الملف. عدّل أو احذف ما تحتاجه — لا نحذف شيئًا بصمت.</p>' +
-        '<div class="row" style="gap:8px;margin:10px 0"><span class="chip">' + w.parsed.length + ' سؤالًا جاهزًا</span>' +
+        '<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><span class="chip">' + arN(w.parsed.length, Q_FORMS) + ' جاهزة</span>' +
+          (missing ? '<span class="chip warn">' + missing + ' تحتاج إجابة صحيحة</span>' : '<span class="chip ok">كلها بإجابة محددة</span>') +
           (w.unparsed.length ? '<span class="chip bad">' + w.unparsed.length + ' مقطع لم يُفهم</span>' : '') + '</div>' +
         w.parsed.map((q, i) =>
           '<div class="wiz-q"><div class="row"><b class="grow">' + (i + 1) + '.</b>' +
@@ -1426,6 +1428,7 @@
           '<div><span class="tiny muted">المستلمون</span><b style="font-size:var(--fs-small)">' + arN(aud, S_FORMS) + '</b></div>' +
         '</div>' +
         '<p class="small muted">سيظهر الاختبار لطلاب الفصل المحدد فقط، ويستطيع المعلم إغلاقه في أي وقت.</p>' +
+        '<p class="small">' + arN(w.parsed.length, Q_FORMS) + '، ' + ((w.parsed || []).every((q) => q.a != null && q.a !== '') ? 'كلها بإجابة صحيحة محددة.' : 'بعضها بلا إجابة صحيحة — لا يمكن النشر.') + '</p>' +
         '<div class="row" style="margin-top:14px"><button class="btn ghost" id="wiz-back5">رجوع</button><button class="btn" id="wiz-publish">انشر الاختبار</button></div></div>';
     }
 
@@ -1525,7 +1528,11 @@
     });
 
     const back1 = $('#wiz-back1'); if (back1) back1.onclick = () => { w.step = 1; renderExamWizard(); };
-    const next2 = $('#wiz-next2'); if (next2) next2.onclick = () => { w.step = 3; renderExamWizard(); };
+    const next2 = $('#wiz-next2'); if (next2) next2.onclick = () => {
+      const miss = (w.parsed || []).filter((q) => q.a == null || q.a === '').length;
+      if (miss) { msg('حدّد الإجابة الصحيحة لكل سؤال أولًا — باقٍ ' + miss + '. لا نعرف الإجابة من الملف، والقائمة لا تُنشر بإجابة تخمينية.'); return; }
+      w.step = 3; renderExamWizard();
+    };
     const back2 = $('#wiz-back2'); if (back2) back2.onclick = () => { w.step = 2; renderExamWizard(); };
     const next3 = $('#wiz-next3'); if (next3) next3.onclick = () => { w.count = Math.max(1, Math.min(w.parsed.length, Number($('#wiz-count').value) || 1)); w.step = 4; renderExamWizard(); };
     const back3 = $('#wiz-back3'); if (back3) back3.onclick = () => { w.step = 3; renderExamWizard(); };
@@ -1541,6 +1548,8 @@
     const next5 = $('#wiz-next5'); if (next5) next5.onclick = () => { w.step = 6; renderExamWizard(); };
     const back5 = $('#wiz-back5'); if (back5) back5.onclick = () => { w.step = 5; renderExamWizard(); };
     const pub = $('#wiz-publish'); if (pub) pub.onclick = () => {
+      const miss = (w.parsed || []).filter((q) => q.a == null || q.a === '').length;
+      if (miss) { msg('لا يمكن النشر قبل تحديد الإجابة الصحيحة لكل سؤال — باقٍ ' + miss + '.'); return; }
       const roster2 = cohort().filter((c) => (c.klass || 'ثالث ثانوي — أ') === klass);
       const aud = w.mode === 'all' ? roster2.map((c) => c.name) : roster2.filter((c) => w.picked[c.name]).map((c) => c.name);
       const exam = {
