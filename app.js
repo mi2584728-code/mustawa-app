@@ -294,6 +294,12 @@
 
     const fn = VIEWS[view] || moduleView(view);
     if (fn) fn(arg);
+    /* بعض الشاشات تُنشأ عند أول زيارة: لا تتركها بلا تفعيل */
+    const el2 = document.getElementById('view-' + view);
+    if (el2 && !el2.classList.contains('active')) {
+      document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+      el2.classList.add('active');
+    }
 
     document.body.classList.toggle('landing-mode', view === 'welcome' || view === 'enter');
     document.body.classList.toggle('testing', view === 'test');
