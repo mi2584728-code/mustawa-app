@@ -1291,6 +1291,140 @@
     }).filter(Boolean).join('\n');
   }
 
+
+  /* ================= المستويات واختبار تحديد المستوى ================= */
+  const TIERS = [{ k: 1, name: 'أساسي' }, { k: 2, name: 'متوسط' }, { k: 3, name: 'متقدم' }];
+  const tierName = (k) => (TIERS.find((t) => t.k === Number(k)) || TIERS[1]).name;
+  /* مستوى السؤال مشتق من معرّفه بشكل ثابت: توزيع متساوٍ داخل البنك التجريبي */
+  function tierOf(q) {
+    const s2 = String((q && q.id) || '');
+    let h = 0;
+    for (let i = 0; i < s2.length; i++) { h = (h * 31 + s2.charCodeAt(i)) >>> 0; }
+    return (h % 3) + 1;
+  }
+
+  const PLACE = { qs: [], idx: 0, answers: {}, secondsLeft: 0, timer: null, done: false, score: null };
+
+  function placeStop() { if (PLACE.timer) { clearInterval(PLACE.timer); PLACE.timer = null; } }
+
+  function buildPlacement() {
+    const pool = bank();
+    const picked = [];
+    TIERS.forEach((t) => {
+      const inTier = pool.filter((q) => tierOf(q) === t.k);
+      const bySkill = {};
+      inTier.forEach((q) => { (bySkill[q.skill] = bySkill[q.skill] || []).push(q); });
+      const skills = Object.keys(bySkill);
+      let i = 0;
+      while (picked.filter((q) => tierOf(q) === t.k).length < 5 && i < 40) {
+        const sk = skills[i % Math.max(1, skills.length)];
+        const list = bySkill[sk] || [];
+        const q = list.shift();
+        if (q && picked.indexOf(q) < 0) picked.push(q);
+        i += 1;
+        if (!list.length && skills.length) { skills.splice(skills.indexOf(sk), 1); if (!skills.length) break; }
+      }
+    });
+    return picked.slice(0, 15);
+  }
+
+  function renderPlacement() {
+    ensureView('placement', 'place-body');
+    const st2 = st();
+    if (PLACE.done) {
+      const score = PLACE.score;
+      const level = score >= 75 ? 3 : (score >= 50 ? 2 : 1);
+      $('#place-body').innerHTML = '' +
+        '<header class="page-shell"><span class="eyebrow">تحديد المستوى</span><h1>مستواك: ' + tierName(level) + '</h1>' +
+        '<p class="page-sub">من ' + PLACE.qs.length + ' سؤالًا، أجبت ' + score + '٪ صحيحة.</p></header>' +
+        '<div class="card"><div class="row" style="align-items:center;gap:14px;flex-wrap:wrap">' +
+          '<div class="pred-num"><b>' + score + '</b><span dir="ltr">/100</span></div>' +
+          '<div class="grow"><b>نقطة البداية المقترحة: ' + tierName(level) + '</b>' +
+          '<div class="small muted">سنقترح عليك أسئلة بهذا المستوى في التدريب والاختبارات، ويمكنك الصعود في أي وقت.</div></div>' +
+        '</div>' +
+        '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">' +
+          '<a class="btn" href="#/plan">ابدأ خطتي</a><a class="btn ghost" href="#/mistakes">بنك أخطائي</a>' +
+          '<button class="btn ghost" id="place-again">أعد الاختبار</button></div></div>' +
+        '<p class="tiny muted" style="margin-top:10px">التقدير من أدائك في هذه الأسئلة داخل المنصة، وليس تصنيفًا رسميًا من هيئة تقويم التعليم والتدريب.</p>';
+      const again = $('#place-again');
+      if (again) again.onclick = () => { PLACE.done = false; PLACE.qs = []; PLACE.idx = 0; PLACE.answers = {}; renderPlacement(); };
+      return;
+    }
+    if (!PLACE.qs.length) {
+      const done = st2.placements && st2.placements.length;
+      $('#place-body').innerHTML = '' +
+        '<header class="page-shell"><span class="eyebrow">تحديد المستوى</span><h1>اعرف نقطة بدايتك</h1>' +
+        '<p class="page-sub">15 سؤالًا في 15 دقيقة، موزعة على المستويات الثلاثة، تحدد المستوى الذي تبدأ منه.</p></header>' +
+        '<div class="card"><div class="wiz-sum">' +
+          TIERS.map((t) => '<div><span class="tiny muted">' + t.name + '</span><b>' + arN(5, Q_FORMS) + '</b></div>').join('') +
+        '</div>' +
+        '<p class="small muted" style="margin-top:10px">لا توجد إجابة صحيحة أو خاطئة على مستواك كشخص — النتيجة تحدد الأسئلة التي تبدأ بها فقط.</p>' +
+        (done ? '<p class="small muted">آخر نتيجة: ' + st2.placements[0].score + '٪ — ' + tierName(st2.placements[0].level) + '</p>' : '') +
+        '<button class="btn block" id="place-start" style="margin-top:12px">ابدأ تحديد المستوى</button></div>';
+      const b0 = $('#place-start');
+      if (b0) b0.onclick = () => {
+        PLACE.qs = buildPlacement();
+        PLACE.idx = 0; PLACE.answers = {}; PLACE.done = false; PLACE.score = null;
+        PLACE.secondsLeft = 15 * 60;
+        placeStop();
+        PLACE.timer = setInterval(() => {
+          PLACE.secondsLeft -= 1;
+          const el = document.getElementById('place-timer');
+          if (el) el.textContent = fmtClock(Math.max(0, PLACE.secondsLeft));
+          if (PLACE.secondsLeft <= 0) { placeStop(); placeFinish(); }
+        }, 1000);
+        renderPlacement();
+      };
+      return;
+    }
+    const q = PLACE.qs[PLACE.idx];
+    const picked = PLACE.answers[PLACE.idx];
+    const order = shuffle(q.opts.map((o, j) => ({ o: o, j: j })));
+    $('#place-body').innerHTML = '' +
+      '<div class="exam-shell">' +
+        '<div class="exam-head"><span class="chip">تحديد المستوى</span><span class="spacer" style="flex:1"></span>' +
+          '<span class="timer" id="place-timer">' + fmtClock(Math.max(0, PLACE.secondsLeft)) + '</span></div>' +
+        '<div class="progress-line"><i style="width:' + ((PLACE.idx + 1) / PLACE.qs.length * 100) + '%"></i></div>' +
+        '<div class="q-card"><div class="q-meta"><span class="chip grey">سؤال ' + (PLACE.idx + 1) + ' من ' + PLACE.qs.length + '</span>' +
+          '<span class="chip">' + tierName(tierOf(q)) + '</span></div>' +
+          '<div class="q-text">' + esc(q.q) + '</div>' +
+          '<div class="opts" id="place-opts">' + order.map((o, pos) =>
+            '<button class="opt' + (picked === o.j ? ' selected' : '') + '" data-opt="' + o.j + '"><span class="k">' + LETTERS[pos] + '</span><span>' + esc(o.o) + '</span></button>').join('') + '</div>' +
+          '<div class="test-actions"><button class="btn ghost" id="place-exit">خروج</button>' +
+            '<button class="btn" id="place-next">' + (PLACE.idx === PLACE.qs.length - 1 ? 'أنهِ الاختبار' : 'التالي') + '</button></div>' +
+        '</div></div>';
+    $('#place-body').querySelectorAll('[data-opt]').forEach((b) => {
+      b.onclick = () => {
+        PLACE.answers[PLACE.idx] = Number(b.getAttribute('data-opt'));
+        $('#place-body').querySelectorAll('.opt').forEach((o) => o.classList.remove('selected'));
+        b.classList.add('selected');
+      };
+    });
+    $('#place-next').onclick = () => {
+      if (PLACE.idx === PLACE.qs.length - 1) placeFinish();
+      else { PLACE.idx += 1; renderPlacement(); }
+    };
+    $('#place-exit').onclick = () => {
+      if (!window.confirm('الخروج من تحديد المستوى؟ لن تُحفظ إجاباتك.')) return;
+      placeStop(); PLACE.qs = []; A.go('#/'); A.route();
+    };
+  }
+
+  function placeFinish() {
+    placeStop();
+    let correct = 0;
+    PLACE.qs.forEach((q, i) => { if (PLACE.answers[i] === q.a) correct += 1; });
+    PLACE.score = Math.round(correct / Math.max(1, PLACE.qs.length) * 100);
+    PLACE.done = true;
+    const level = PLACE.score >= 75 ? 3 : (PLACE.score >= 50 ? 2 : 1);
+    const st2 = st();
+    st2.placements = st2.placements || [];
+    st2.placements.unshift({ score: PLACE.score, level: level, at: Date.now(), total: PLACE.qs.length });
+    st2.level = level;
+    A.persist();
+    renderPlacement();
+  }
+
   function examsList() {
     const s = st();
     s.exams = s.exams || [];
@@ -1900,6 +2034,7 @@
   if (A.registerModule) A.registerModule({ id: 'upload-question', render: renderUpload });
   A.renderDaily = renderDaily;
   if (A.registerModule) A.registerModule({ id: 'daily-question', render: renderDaily });
+  if (A.registerModule) A.registerModule({ id: 'placement', render: renderPlacement });
   A.dailyQuestion = dailyQuestion;
   A.telegramText = telegramText;
   A.icon = icon;
