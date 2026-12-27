@@ -54,7 +54,7 @@
 
   function freshState() {
     return {
-      version: 1,
+      version: 2,
       student: '',
       entered: false,
       session: null,
@@ -78,7 +78,7 @@
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
-      if (raw && raw.version === 1) {
+      if (raw && raw.version === 2) {
         state = raw;
         if (!Array.isArray(state.sessions) || !state.sessions.length) state.sessions = seedSessions();
         if (!Array.isArray(state.cohort) || !state.cohort.length) state.cohort = cohortSeed();
