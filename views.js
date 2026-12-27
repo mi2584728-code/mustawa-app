@@ -1,4 +1,4 @@
-/* منصة «مستوى» — شاشات النتيجة والتدريب ولوحة المعلم والحصص المباشرة والاشتراك. */
+/* منصة «رسوخ» — شاشات النتيجة والتدريب ولوحة المعلم والحصص المباشرة والاشتراك. */
 (function () {
   'use strict';
 
@@ -2085,7 +2085,7 @@
       '<div class="notice">النسخة التجريبية تحسب الإحالات على هذا الجهاز فقط. النسخة الكاملة تربط الكود بحساب الطالب على الخادم، فتُحتسب الدعوة عند التسجيل والاشتراك فعلًا.</div>';
 
     const c1 = $('#ref-copy'); if (c1) c1.onclick = (e) => copyText(refLink(code), e.currentTarget);
-    const c2 = $('#ref-share'); if (c2) c2.onclick = (e) => copyText('جرّب منصة مستوى للقدرات معي — خصم 25٪ على أول شهر بكود ' + code + '\n' + refLink(code), e.currentTarget);
+    const c2 = $('#ref-share'); if (c2) c2.onclick = (e) => copyText('جرّب منصة رسوخ للقدرات معي — خصم 25٪ على أول شهر بكود ' + code + '\n' + refLink(code), e.currentTarget);
     const c3 = $('#ref-teacher-copy'); if (c3) c3.onclick = (e) => copyText($('#ref-teacher').value, e.currentTarget);
     const demo = $('#ref-demo');
     if (demo) demo.onclick = () => {
@@ -2173,7 +2173,7 @@
         '<button class="btn" id="sheet-print" style="align-self:end">اطبع أو احفظ PDF</button>' +
       '</div></div>' +
       '<div class="sheet" id="sheet-printable">' +
-        '<div class="sheet-head"><b>مستوى — ورقة عمل القدرات</b><span>' + arN(qs.length, Q_FORMS) + '</span></div>' +
+        '<div class="sheet-head"><b>رسوخ — ورقة عمل القدرات</b><span>' + arN(qs.length, Q_FORMS) + '</span></div>' +
         qs.map((q, i) => '<div class="sheet-q"><div class="sheet-stem">' + (i + 1) + '. ' + esc(q.q) + '</div>' +
           '<div class="sheet-opts">' + q.opts.map((o, j) => '<span>' + LETTERS[j] + ') ' + esc(o) + '</span>').join('') + '</div>' +
           '<div class="sheet-line"></div></div>').join('') +
