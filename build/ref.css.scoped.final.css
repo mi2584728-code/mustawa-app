@@ -1,0 +1,1092 @@
+.qlogin {
+      --bg-canvas: #041A14;
+      --bg-canvas-2: #06281F;
+      --bg-card: rgba(9, 42, 33, 0.78);
+      --bg-card-solid: #092A21;
+      --bg-input: rgba(4, 26, 20, 0.82);
+      --primary: #10B981;
+      --primary-deep: #059669;
+      --gold: #D4AF37;
+      --gold-bright: #E5C158;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --primary-soft: rgba(16, 185, 129, 0.14);
+      --text-main: #F8F6F0;
+      --text-muted: #9EB9AE;
+      --border-subtle: rgba(212, 175, 55, 0.28);
+      --border-card: rgba(212, 175, 55, 0.18);
+      --spotlight-color: rgba(229, 193, 88, 0.48);
+      --shadow-card: 0 30px 80px -24px rgba(0, 0, 0, 0.78);
+      --skyline-fill: rgba(212, 175, 55, 0.08);
+      --pattern-color: rgba(212, 175, 55, 0.045);
+      --noise-opacity: 0.035;
+    }
+.qlogin[data-theme="light"] {
+      --bg-canvas: #FBF8F2;
+      --bg-canvas-2: #F1EADC;
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --bg-card-solid: #FFFFFF;
+      --bg-input: #F9F7F2;
+      --primary: #006C35;
+      --primary-deep: #005228;
+      --gold: #B8873B;
+      --gold-bright: #8A6320;
+      --gold-soft: rgba(184, 135, 59, 0.14);
+      --primary-soft: rgba(0, 108, 53, 0.08);
+      --text-main: #14211B;
+      --text-muted: #5F6E63;
+      --border-subtle: rgba(184, 135, 59, 0.36);
+      --border-card: rgba(0, 108, 53, 0.14);
+      --spotlight-color: rgba(184, 135, 59, 0.38);
+      --shadow-card: 0 24px 60px -20px rgba(0, 108, 53, 0.16);
+      --skyline-fill: rgba(0, 108, 53, 0.07);
+      --pattern-color: rgba(0, 108, 53, 0.04);
+      --noise-opacity: 0.025;
+    }
+.qlogin *, .qlogin *::before, .qlogin *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+.qlogin {
+      font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at 18% 8%, var(--bg-canvas-2) 0%, var(--bg-canvas) 62%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      transition: background 0.45s ease, color 0.35s ease;
+    }
+.qlogin .font-amiri { font-family: 'Amiri', Georgia, serif; }
+.qlogin .code-ltr { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.qlogin .hidden { display: none !important; }
+.qlogin .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: var(--noise-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+.qlogin .shooting-stars {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+.qlogin[data-theme="light"] .shooting-stars { display: none; }
+.qlogin .shooting-star {
+      position: absolute;
+      width: 140px;
+      height: 1.8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 248, 220, 0.95), rgba(212, 175, 55, 0.55), transparent);
+      transform: rotate(-32deg);
+      opacity: 0;
+      animation: shootStar 8.5s ease-in-out infinite;
+    }
+.qlogin .shooting-star.emerald {
+      background: linear-gradient(90deg, rgba(167, 243, 208, 0.95), rgba(16, 185, 129, 0.55), transparent);
+    }
+@keyframes shootStar{
+      0% { transform: translate(0, 0) rotate(-32deg); opacity: 0; }
+      5% { opacity: 0.95; }
+      20% { transform: translate(-420px, 260px) rotate(-32deg); opacity: 0; }
+      100% { transform: translate(-420px, 260px) rotate(-32deg); opacity: 0; }
+    }
+.qlogin .hairline-gold {
+      height: 1px;
+      border: none;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0.45;
+    }
+.qlogin .header-wrap {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 16px 8px;
+    }
+.qlogin .glass-header {
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-card);
+      border-radius: 20px;
+      padding: 12px 20px;
+      box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+.qlogin .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+.qlogin .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 6px 16px -6px rgba(16, 185, 129, 0.45);
+      flex-shrink: 0;
+    }
+.qlogin .brand-title { font-size: 1.1rem; font-weight: 900; line-height: 1.1; }
+.qlogin .brand-sub { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+.qlogin .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+.qlogin .icon-btn {
+      height: 38px;
+      min-width: 38px;
+      padding: 0 10px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-bright);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+.qlogin .icon-btn:hover { transform: scale(1.04); border-color: var(--gold); }
+.qlogin .icon-btn kbd {
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.65rem;
+      font-weight: 900;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-bright);
+    }
+.qlogin .status-strip {
+      margin-top: 10px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+.qlogin .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+    }
+.qlogin .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      flex-shrink: 0;
+      animation: livePulse 2s infinite;
+    }
+@keyframes livePulse{
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+.qlogin .status-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+.qlogin .greeting-badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-bright);
+    }
+.qlogin .date-badge {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+.qlogin .main-grid {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 16px 84px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
+.qlogin .showcase-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+.qlogin .scene-stage {
+      position: relative;
+      border-radius: 26px;
+      background: linear-gradient(165deg, rgba(9, 42, 33, 0.75), rgba(4, 26, 20, 0.94));
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+.qlogin[data-theme="light"] .scene-stage {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(236, 229, 216, 0.94));
+    }
+.qlogin .scene-hint {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 2;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-bright);
+      backdrop-filter: blur(8px);
+    }
+.qlogin .lamp-pivot {
+      transform-origin: 260px 0px;
+      cursor: pointer;
+    }
+.qlogin .lamp-swinging {
+      animation: brassPendulum 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+@keyframes brassPendulum{
+      0% { transform: rotate(0deg); }
+      18% { transform: rotate(7.5deg); }
+      38% { transform: rotate(-5.5deg); }
+      58% { transform: rotate(3.2deg); }
+      78% { transform: rotate(-1.5deg); }
+      100% { transform: rotate(0deg); }
+    }
+.qlogin .lamp-cone-group { transition: opacity 0.45s ease; }
+.qlogin.lamp-off .lamp-cone-group { opacity: 0; }
+.qlogin.lamp-off #q-lamp-bulb-glow { fill: #475569; }
+.qlogin.lamp-off #q-laptop-ambient-glow { opacity: 0.25; }
+@keyframes gentleBreathe{ 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes handStudy{ 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-5deg) translateY(-2px); } }
+@keyframes steamRise{ 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-22px); } }
+@keyframes laptopBreath{ 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes floatSym{ 0%, 100% { transform: translateY(0); opacity: 0.3; } 50% { transform: translateY(-10px); opacity: 0.85; } }
+@keyframes moteFloat{ 0%, 100% { transform: translateY(0); opacity: 0.25; } 50% { transform: translateY(-12px); opacity: 0.9; } }
+.qlogin .student-body { animation: gentleBreathe 4.2s ease-in-out infinite; transform-origin: 225px 250px; }
+.qlogin .student-hand { animation: handStudy 3.8s ease-in-out infinite; transform-origin: 245px 245px; }
+.qlogin .steam-1 { animation: steamRise 3.2s ease-in-out infinite; }
+.qlogin .steam-2 { animation: steamRise 3.8s ease-in-out 1.1s infinite; }
+.qlogin #q-laptop-ambient-glow { animation: laptopBreath 3.4s ease-in-out infinite; }
+.qlogin .code-sym-1 { animation: floatSym 4.2s ease-in-out infinite; }
+.qlogin .code-sym-2 { animation: floatSym 5.0s ease-in-out 1.3s infinite; }
+.qlogin .mote-1 { animation: moteFloat 4.6s ease-in-out infinite; }
+.qlogin .mote-2 { animation: moteFloat 5.4s ease-in-out 0.9s infinite; }
+.qlogin .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+.qlogin .telemetry-chip {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 10px 12px;
+      text-align: center;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+.qlogin .telemetry-chip:hover { border-color: var(--gold); transform: translateY(-2px); }
+.qlogin .telemetry-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+.qlogin .telemetry-val {
+      font-size: 1rem;
+      font-weight: 900;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+.qlogin .challenge-card {
+      position: relative;
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-card);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.3s ease;
+    }
+@keyframes goldCelebrate{
+      0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.78); }
+      50% { box-shadow: 0 0 42px 8px rgba(229, 193, 88, 0.45); }
+      100% { box-shadow: var(--shadow-card); }
+    }
+.qlogin .celebrate-burst {
+      animation: goldCelebrate 1.4s ease-out;
+      border-color: var(--gold-bright) !important;
+    }
+.qlogin .quiz-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+.qlogin .quiz-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--gold-bright);
+    }
+.qlogin .score-badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: var(--primary-soft);
+      border: 1px solid var(--border-card);
+      color: var(--primary);
+    }
+.qlogin .quiz-replay-btn {
+      background: none;
+      border: none;
+      color: var(--gold-bright);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+.qlogin .quiz-replay-btn:hover { text-decoration: underline; }
+.qlogin .quiz-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+.qlogin .quiz-question { font-size: 0.86rem; font-weight: 700; margin-bottom: 8px; }
+.qlogin .quiz-code {
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-card);
+      color: var(--gold-bright);
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+.qlogin .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+.qlogin .quiz-opt {
+      padding: 9px 6px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-card);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+.qlogin .quiz-opt:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); transform: translateY(-1px); }
+.qlogin .quiz-opt.correct { background: rgba(16, 185, 129, 0.18); border-color: #10B981; color: #10B981; }
+.qlogin .quiz-opt.wrong { background: rgba(244, 63, 94, 0.14); border-color: #F43F5E; color: #F43F5E; }
+.qlogin .quiz-feedback { font-size: 0.72rem; font-weight: 700; margin-top: 8px; min-height: 18px; color: var(--text-muted); }
+.qlogin @property --angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+@keyframes spinMeteor{
+      to { --angle: 360deg; }
+    }
+.qlogin .tilt-stage {
+      perspective: 1200px;
+      display: flex;
+      justify-content: center;
+    }
+.qlogin .meteor-card-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 28px;
+      padding: 2.2px;
+      overflow: hidden;
+      background: var(--border-card);
+      box-shadow: var(--shadow-card);
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out;
+    }
+.qlogin .meteor-card-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -45%;
+      background: conic-gradient(
+        from var(--angle),
+        transparent 0deg,
+        transparent 255deg,
+        rgba(16, 185, 129, 0.3) 292deg,
+        var(--primary) 324deg,
+        var(--gold) 348deg,
+        #FFF7D6 358deg,
+        transparent 360deg
+      );
+      animation: spinMeteor 4.2s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+.qlogin .login-card {
+      position: relative;
+      z-index: 1;
+      border-radius: 26px;
+      padding: 28px 26px;
+      background: var(--bg-card-solid);
+      overflow: hidden;
+    }
+.qlogin .login-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), var(--spotlight-color), transparent 65%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+.qlogin .login-card:hover::before { opacity: 1; }
+.qlogin .readiness-track {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 3.5px;
+      background: var(--border-card);
+    }
+.qlogin .readiness-fill {
+      height: 100%;
+      width: 33%;
+      background: linear-gradient(90deg, var(--primary), var(--gold-bright));
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.55);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+.qlogin .role-tabs {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 5px;
+      border-radius: 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-card);
+      margin-bottom: 18px;
+    }
+.qlogin .role-slider {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      right: 5px;
+      width: calc(50% - 5px);
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+      border: 1px solid rgba(229, 193, 88, 0.38);
+      box-shadow: 0 8px 20px -8px var(--primary);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+.qlogin .role-tabs[data-role="teacher"] .role-slider { transform: translateX(-100%); }
+.qlogin .role-tab-btn {
+      position: relative;
+      z-index: 1;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.25s ease;
+    }
+.qlogin .role-tab-btn.active { color: #FFFFFF; }
+.qlogin .card-head { margin-bottom: 16px; }
+.qlogin .card-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+.qlogin .card-title { font-size: 1.35rem; font-weight: 900; }
+.qlogin .readiness-pill {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      border: 1px solid var(--border-card);
+      color: var(--primary);
+    }
+.qlogin .card-sub { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; margin-bottom: 12px; }
+.qlogin .demo-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+.qlogin .demo-btn {
+      padding: 7px 10px;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+.qlogin .demo-btn:hover { transform: scale(1.02); }
+.qlogin .demo-student { background: var(--gold-soft); border: 1px solid var(--border-subtle); color: var(--gold-bright); }
+.qlogin .demo-teacher { background: var(--primary-soft); border: 1px solid var(--border-card); color: var(--primary); }
+.qlogin .form-stack { display: flex; flex-direction: column; gap: 14px; }
+.qlogin .meteor-input-wrap {
+      position: relative;
+      border-radius: 15.5px;
+      padding: 1.8px;
+      background: var(--border-card);
+      overflow: hidden;
+      transition: box-shadow 0.25s ease;
+    }
+.qlogin .meteor-input-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -120%;
+      background: conic-gradient(
+        from var(--angle),
+        transparent 0deg,
+        transparent 275deg,
+        rgba(16, 185, 129, 0.45) 315deg,
+        var(--gold) 348deg,
+        transparent 360deg
+      );
+      opacity: 0.4;
+      animation: spinMeteor 5.5s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.25s ease;
+    }
+.qlogin .meteor-input-wrap:focus-within {
+      box-shadow: 0 0 18px -4px rgba(212, 175, 55, 0.48);
+    }
+.qlogin .meteor-input-wrap:focus-within::before {
+      opacity: 1;
+      background: conic-gradient(
+        from var(--angle),
+        transparent 0deg,
+        transparent 225deg,
+        rgba(16, 185, 129, 0.8) 285deg,
+        var(--gold) 338deg,
+        #FFFBEB 356deg,
+        transparent 360deg
+      );
+      animation-duration: 2.2s;
+    }
+.qlogin .float-group {
+      position: relative;
+      z-index: 1;
+      border-radius: 14px;
+      background: var(--bg-input);
+    }
+.qlogin .float-input {
+      width: 100%;
+      padding: 20px 16px 8px 66px;
+      border: none;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      outline: none;
+    }
+.qlogin .float-label {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      pointer-events: none;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+.qlogin .float-input:focus + .float-label, .qlogin .float-input:not(:placeholder-shown) + .float-label {
+      top: 8px;
+      transform: translateY(0);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+.qlogin .input-icon-left {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+.qlogin .pwd-toggle-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 2px;
+    }
+.qlogin .pwd-toggle-btn:hover { color: var(--text-main); }
+.qlogin #q-pwd-lock-icon { transition: color 0.25s ease, filter 0.25s ease; }
+.qlogin .float-input:focus ~ .input-icon-left #q-pwd-lock-icon {
+      color: var(--gold-bright);
+      filter: drop-shadow(0 0 6px rgba(229, 193, 88, 0.8));
+    }
+.qlogin .pwd-bar-track {
+      margin-top: 7px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-card);
+      overflow: hidden;
+    }
+.qlogin .pwd-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--gold);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+.qlogin .pwd-meta {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+.qlogin .caps-warn { color: #F59E0B; opacity: 0; transition: opacity 0.2s ease; }
+.qlogin .caps-warn.show { opacity: 1; }
+.qlogin .forgot-link { color: var(--gold-bright); text-decoration: none; }
+.qlogin .forgot-link:hover { text-decoration: underline; }
+.qlogin .btn-primary {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 68%, #9D7F2A 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 12px 28px -10px rgba(16, 185, 129, 0.5);
+      transition: transform 0.18s ease-out, box-shadow 0.2s ease;
+    }
+.qlogin .btn-primary::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -60%;
+      width: 45%;
+      background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+      transform: skewX(-20deg);
+      animation: btnShimmer 4.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+@keyframes btnShimmer{
+      0%, 58% { left: -60%; }
+      100% { left: 135%; }
+    }
+.qlogin .btn-primary:hover { box-shadow: 0 16px 34px -10px rgba(16, 185, 129, 0.62); }
+.qlogin .divider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+.qlogin .divider-row .hairline-gold { flex: 1; }
+.qlogin .btn-nafath {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-subtle);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+.qlogin .btn-nafath:hover { border-color: var(--gold); background: var(--gold-soft); transform: translateY(-1px); }
+.qlogin .verse-bar {
+      position: fixed;
+      bottom: 0;
+      inset-x: 0;
+      z-index: 30;
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-subtle);
+    }
+.qlogin .verse-progress {
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--gold-bright));
+      transition: width 6s linear;
+    }
+.qlogin .verse-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 9px 16px;
+      text-align: center;
+    }
+.qlogin .verse-text {
+      font-size: 1.08rem;
+      color: var(--text-main);
+      transition: opacity 0.3s ease;
+    }
+.qlogin #q-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      z-index: 120;
+      transform: translate(-50%, -160%);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+.qlogin #q-toast.show { transform: translate(-50%, 0); opacity: 1; }
+.qlogin .toast-dot { width: 9px; height: 9px; border-radius: 50%; background: #10B981; }
+.qlogin .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 26, 20, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+.qlogin .modal-box {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-subtle);
+      border-radius: 26px;
+      padding: 26px 24px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+    }
+.qlogin .modal-close {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: none;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+.qlogin .nafath-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-main);
+      text-align: center;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      outline: none;
+      margin: 10px 0 14px;
+    }
+.qlogin .nafath-code-box {
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      margin: 12px 0;
+    }
+@keyframes spin{ to { transform: rotate(360deg); } }
+.qlogin .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+@media (max-width: 960px) {
+.qlogin .main-grid { grid-template-columns: 1fr; padding-top: 12px; }
+.qlogin .tilt-stage { order: -1; }
+.qlogin .lamp-shortcut-btn { display: none; }
+}
+body.qlogin-active .tabbar, body.qlogin-active > footer { display: none !important; }
+.qlogin { min-height: 100vh; display: block; }
+.qlogin .q-error { display: none; margin: 2px 0 8px; font-size: 0.78rem; font-weight: 800; color: #E11D48; }
+.qlogin .q-error.show { display: block; }
+.qlogin[data-theme="light"] .q-error { color: #B3261E; }
+.qlogin .q-demo-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 0.62rem; font-weight: 900; letter-spacing: .02em;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--gold-bright); background: var(--gold-soft); }
+
+/* ===== تكامل مع غلاف المنصة: إخفاء شرائط التطبيق وإصلاح تعارض أسماء الأصناف ===== */
+body.qlogin-active > header.topbar,
+body.qlogin-active .tabbar,
+body.qlogin-active > footer { display: none !important; }
+body.qlogin-active { background: #FBF8F2; }
+.qlogin { min-height: 100vh; display: block; }
+.qlogin .card-head { display: block; align-items: initial; justify-content: initial; gap: normal; }
+.qlogin .scene-hint { position: static; }
+.qlogin p { margin: 0; }
+.qlogin input, .qlogin button, .qlogin select { font-family: inherit; }
+.qlogin .q-error { display: none; margin: 2px 0 8px; font-size: 0.78rem; font-weight: 800; color: #E11D48; }
+.qlogin .q-error.show { display: block; }
+.qlogin[data-theme="light"] .q-error { color: #B3261E; }
+.qlogin .q-demo-tag { display: inline-flex; align-items: center; font-size: 0.6rem; font-weight: 900;
+  padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--gold-bright); background: var(--gold-soft); }
+@media (max-width: 560px) {
+  .qlogin .header-wrap { padding: 10px 12px 6px; }
+  .qlogin .main-grid { padding: 12px 12px 70px; }
+  .qlogin .login-card { padding: 20px 16px; border-radius: 22px; }
+  .qlogin .card-title { font-size: 1.22rem; line-height: 1.5; }
+  .qlogin .status-strip { flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+  .qlogin .status-meta { flex-wrap: wrap; gap: 6px; }
+  .qlogin .glass-header { padding: 10px 12px; }
+  .qlogin .demo-btn { font-size: 0.68rem; }
+}
+
+/* ===== تغليب تنسيق المرجع على قواعد المنصة العامة ===== */
+.qlogin .card-title {
+  font-size: 1.35rem !important;
+  line-height: 1.5 !important;
+  font-family: 'Cairo', system-ui, sans-serif !important;
+  letter-spacing: 0 !important;
+  font-weight: 900 !important;
+}
+.qlogin input[type="text"], .qlogin input[type="password"] {
+  min-height: 0; border: 0; border-radius: 14px; padding: 20px 16px 8px 66px;
+  background: transparent; color: var(--text-main); font-size: 0.92rem;
+}
+.qlogin input:focus { box-shadow: none; border-color: transparent; }
+
+/* شريط الآيات: المرجع يستخدم inset-x وهي غير مدعومة، فنثبته بعرض الشاشة */
+.qlogin .verse-bar { position: fixed; left: 0; right: 0; bottom: 0; width: auto; }
+
+/* حركة دخول الشاشة عند المنصة تنشئ حاوية للعناصر المثبتة، فنوقفها على شاشة الدخول
+   حتى يثبت شريط الآيات على أسفل الشاشة فعلًا */
+body.qlogin-active #view-enter.active,
+body.qlogin-active #view-enter.active > *,
+body.qlogin-active #enter-body { animation: none !important; transform: none !important; }
+
+/* ===== الجاهزية على صف كلمة المرور، والأزرار التجريبية ثانوية أمام زر الدخول ===== */
+.qlogin .q-meter { display: inline-flex; align-items: center; gap: 6px; }
+.qlogin .q-meter-cap { font-size: 0.66rem; font-weight: 800; color: var(--text-muted); }
+.qlogin .pwd-meta { flex-wrap: wrap; gap: 8px; }
+.qlogin .readiness-pill { font-size: 0.66rem; padding: 1px 8px; }
+.qlogin .demo-btn {
+  background: transparent !important;
+  border: 1px dashed var(--border-subtle) !important;
+  color: var(--text-muted) !important;
+  font-weight: 700 !important;
+  font-size: 0.7rem !important;
+  padding: 6px 10px !important;
+  box-shadow: none !important;
+  opacity: 0.92;
+}
+.qlogin .demo-btn:hover { color: var(--gold-bright) !important; border-color: var(--gold) !important; transform: none; }
+.qlogin .btn-primary { box-shadow: 0 18px 40px -18px rgba(0, 108, 53, 0.55); }
+
+/* ===== المشهد: البطاقة الرئيسية في نصف الصفحة، وحياة هادئة بداخلها ===== */
+.qlogin .showcase-col { gap: 0; }
+.qlogin .scene-stage {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 10px;
+  overflow: hidden;
+  background-image: radial-gradient(120% 80% at 50% 0%, rgba(212, 175, 55, 0.10), transparent 62%);
+}
+.qlogin[data-theme="light"] .scene-stage {
+  background-image: radial-gradient(120% 80% at 50% 0%, rgba(184, 135, 59, 0.10), transparent 62%);
+}
+.qlogin .scene-stage > svg {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  display: block;
+  width: 116%;
+  margin-inline: -8%;
+  order: 1;
+}
+.qlogin .scene-hint {
+  order: 2;
+  position: static;
+  align-self: center;
+  top: auto;
+  right: auto;
+  left: auto;
+  margin: 4px auto 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: none;
+  text-align: center;
+}
+
+/* المصباح يتأرجح من نفسه فور الفتح، ثم يتنفس ضوءه */
+.qlogin .lamp-pivot { animation: lampAmbient 7.5s ease-in-out infinite; }
+.qlogin .lamp-entrance { animation: brassPendulum 3.4s cubic-bezier(0.22, 1, 0.36, 1) 1; }
+.qlogin .lamp-swinging { animation: brassPendulum 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1; }
+.qlogin .lamp-cone-group { animation: coneBreath 6.5s ease-in-out infinite; }
+.qlogin.lamp-off .lamp-cone-group { animation: none; }
+.qlogin #q-lamp-bulb-glow { animation: bulbPulse 5.2s ease-in-out infinite; }
+.qlogin .skyline { animation: skylineDrift 14s ease-in-out infinite; }
+.qlogin .mote-3 { animation: moteFloat 6.2s ease-in-out 0.6s infinite; }
+.qlogin .mote-4 { animation: moteFloat 7.1s ease-in-out 1.8s infinite; }
+.qlogin .mote-5 { animation: moteFloat 8.0s ease-in-out 2.6s infinite; }
+.qlogin #q-screen-student rect, .qlogin #q-screen-teacher rect {
+  animation: screenAlive 5.4s ease-in-out infinite;
+}
+.qlogin #q-screen-student rect:nth-child(2) { animation-delay: 0.7s; }
+.qlogin #q-screen-student rect:nth-child(3) { animation-delay: 1.4s; }
+.qlogin #q-screen-student circle { animation: screenAlive 3.6s ease-in-out infinite; }
+
+@keyframes lampAmbient {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.4deg); }
+}
+@keyframes coneBreath {
+  0%, 100% { opacity: 0.86; }
+  50% { opacity: 1; }
+}
+@keyframes bulbPulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); transform-origin: 260px 82px; }
+  50% { opacity: 1; transform: scale(1.06); transform-origin: 260px 82px; }
+}
+@keyframes skylineDrift {
+  0%, 100% { opacity: 0.85; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+@keyframes screenAlive {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 560px) {
+  .qlogin .scene-stage { min-height: 0; padding: 0; }
+  .qlogin .scene-hint { font-size: 0.62rem; padding: 3px 10px; }
+}
+
+/* من يفضّل تقليل الحركة يحصل على مشهد ساكن تمامًا */
+@media (prefers-reduced-motion: reduce) {
+  .qlogin *, .qlogin *::before, .qlogin *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* أيقونة القفل داخل حقل كلمة المرور كانت تظهر وحيدة في وسط الحقل — تُخفى ليبقى زر العين وحده */
+.qlogin #q-pwd-lock-icon { display: none; }
+
+/* لا مساحة ميتة أسفل شاشة الدخول: نلغي حشوة الشريط السفلي المخفي، ونترك فقط فراغ شريط الآية الثابت */
+body.qlogin-active { padding-bottom: 0 !important; }
+body.qlogin-active main { padding-bottom: 0 !important; }
+.qlogin { padding-bottom: 58px; }
+
+/* رأس التحدي: العنوان والسكور في سطر، وزر الإعادة ينزل سطرًا مستقلاً بعد الإجابة */
+.qlogin .quiz-head { flex-wrap: wrap; row-gap: 6px; }
+.qlogin .quiz-title > span:first-child { white-space: nowrap; }
+.qlogin .score-badge { white-space: nowrap; flex: 0 0 auto; }
+.qlogin .quiz-replay-btn { white-space: nowrap; flex: 0 0 100%; text-align: start; margin-top: 2px; }
