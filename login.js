@@ -586,7 +586,7 @@
   var AREA_TARGETS = {
     verbal:    { skill: 'التناظر اللفظي' },
     quant:     { skill: 'الحساب' },
-    reasoning: { hash: '#/placement' }
+    reasoning: { skill: 'تحليل البيانات' }
   };
 
   function startArea(area) {
